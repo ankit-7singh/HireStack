@@ -159,15 +159,7 @@ public class EmailService {
                                         <p style="margin:0;line-height:1.7;color:#4b5563;">%s</p>
                                     </td>
                                 </tr>
-                                <tr>
-                                    <td style="padding:24px 32px;background:#f9fafb;border-top:1px solid #e5e7eb;">
-                                        <p style="margin:0 0 8px;font-size:14px;color:#374151;">Regards,</p>
-                                        <p style="margin:0 0 16px;font-size:14px;font-weight:700;color:#111827;">HireStack Recruitment Team</p>
-                                        <p style="margin:0;font-size:11px;line-height:1.6;color:#9ca3af;">
-                                            This is an automated account notification from HireStack. Please do not reply directly to this email.
-                                        </p>
-                                    </td>
-                                </tr>
+                                %s
                             </table>
                         </td>
                     </tr>
@@ -181,7 +173,8 @@ public class EmailService {
                         escapeHtml(user.getEmail()),
                         escapeHtml(roleText),
                         escapeHtml(loginUrl),
-                        nextSteps
+                        nextSteps,
+                        EmailFooter.MARKER
                 );
 
         send("ACCOUNT_CREATED", user.getEmail(), subject, html);
@@ -326,11 +319,7 @@ public class EmailService {
                         <p style="margin:0;color:#4b5563;">Once you complete these modules and update your CV, we look forward to welcoming your next application on or after <strong>%s</strong>.</p>
                       </td>
                     </tr>
-                    <tr>
-                      <td style="padding:18px 32px;background:#f9fafb;border-top:1px solid #e5e7eb;font-size:12px;color:#6b7280;">
-                        Regards,<br><strong>HireStack Recruitment Team</strong>
-                      </td>
-                    </tr>
+                    %s
                   </table>
                 </body>
                 </html>
@@ -347,7 +336,8 @@ public class EmailService {
                 roadmapHtml,
                 youtubeHtml,
                 certsHtml,
-                cooldownDate
+                cooldownDate,
+                EmailFooter.MARKER
         );
     }
 
@@ -559,15 +549,7 @@ public class EmailService {
                                                     </p>
                                                 </td>
                                             </tr>
-                                            <tr>
-                                                <td style="padding:24px 32px;background:#f9fafb;border-top:1px solid #e5e7eb;">
-                                                    <p style="margin:0 0 8px;font-size:14px;color:#374151;">Regards,</p>
-                                                    <p style="margin:0 0 16px;font-size:14px;font-weight:700;color:#111827;">HireStack Recruitment Team</p>
-                                                    <p style="margin:0;font-size:11px;line-height:1.6;color:#9ca3af;">
-                                                        This is an automated recruitment notification from HireStack. Please do not reply directly to this email.
-                                                    </p>
-                                                </td>
-                                            </tr>
+                                            %s
                                         </table>
                                     </td>
                                 </tr>
@@ -584,7 +566,8 @@ public class EmailService {
                                     interviewer,
                                     meetingLink,
                                     location,
-                                    notes
+                                    notes,
+                                    EmailFooter.MARKER
                             );
 
                     send("INTERVIEW_SCHEDULED", user.getEmail(), subject, html);
@@ -612,9 +595,15 @@ public class EmailService {
             helper.setFrom(fromAddress, fromName);
             helper.setTo(to);
             helper.setSubject(subject);
-            helper.setText(html, true);
+            if (html == null || html.indexOf(EmailFooter.MARKER) < 0
+                    || html.indexOf(EmailFooter.MARKER) != html.lastIndexOf(EmailFooter.MARKER)) {
+                throw new IllegalArgumentException("Email body must contain exactly one shared footer marker");
+            }
 
-            if (html != null && html.contains("cid:hirestackLogo")) {
+            String htmlWithFooter = html.replace(EmailFooter.MARKER, EmailFooter.html());
+            helper.setText(buildPlainText(html), htmlWithFooter);
+
+            if (htmlWithFooter.contains("cid:hirestackLogo")) {
                 ClassPathResource logo = new ClassPathResource("static/logo.png");
                 if (logo.exists()) {
                     helper.addInline("hirestackLogo", logo);
@@ -630,6 +619,30 @@ public class EmailService {
                     "Unable to send email: " + templateCode,
                     e);
         }
+    }
+
+    private String buildPlainText(String html) {
+        int footerStart = html.indexOf(EmailFooter.MARKER);
+        String text = html.substring(0, footerStart)
+                .replaceAll("(?is)<head\\b[^>]*>.*?</head>", " ")
+                .replaceAll("(?is)<style\\b[^>]*>.*?</style>", " ")
+                .replaceAll("(?i)<br\\s*/?>", "\n")
+                .replaceAll("(?i)</(p|div|h[1-6]|tr|li)>", "\n")
+                .replaceAll("(?i)</td>", " | ")
+                .replaceAll("(?s)<[^>]+>", "")
+                .replace("&nbsp;", " ")
+                .replace("&amp;", "&")
+                .replace("&lt;", "<")
+                .replace("&gt;", ">")
+                .replace("&quot;", "\"")
+                .replace("&#039;", "'")
+                .replace("&#39;", "'")
+                .replaceAll("[\\t\\x0B\\f\\r ]+", " ")
+                .replaceAll(" *\\n *", "\n")
+                .replaceAll("\\n{3,}", "\n\n")
+                .strip();
+
+        return text + "\n\n" + EmailFooter.plainText();
     }
 
     /**
@@ -703,22 +716,14 @@ public class EmailService {
                                             </p>
                                         </td>
                                     </tr>
-                                    <tr>
-                                        <td style="padding:24px 32px;background:#f9fafb;border-top:1px solid #e5e7eb;">
-                                            <p style="margin:0 0 8px;font-size:14px;color:#374151;">Regards,</p>
-                                            <p style="margin:0 0 16px;font-size:14px;font-weight:700;color:#111827;">HireStack Recruitment Team</p>
-                                            <p style="margin:0;font-size:11px;line-height:1.6;color:#9ca3af;">
-                                                This is an automated security notification from HireStack. Please do not reply directly to this email.
-                                            </p>
-                                        </td>
-                                    </tr>
+                                    %s
                                 </table>
                             </td>
                         </tr>
                     </table>
                 </body>
                 </html>
-                """.formatted(candidateName, resetUrl);
+                """.formatted(candidateName, resetUrl, EmailFooter.MARKER);
 
         send("PASSWORD_RESET", user.getEmail(), subject, html);
     }
@@ -803,15 +808,7 @@ public class EmailService {
                                         <p style="margin:0;line-height:1.7;color:#4b5563;">%s</p>
                                     </td>
                                 </tr>
-                                <tr>
-                                    <td style="padding:24px 32px;background:#f9fafb;border-top:1px solid #e5e7eb;">
-                                        <p style="margin:0 0 8px;font-size:14px;color:#374151;">Regards,</p>
-                                        <p style="margin:0 0 16px;font-size:14px;font-weight:700;color:#111827;">HireStack Recruitment Team</p>
-                                        <p style="margin:0;font-size:11px;line-height:1.6;color:#9ca3af;">
-                                            This is an automated recruitment notification from HireStack. Please do not reply directly to this email.
-                                        </p>
-                                    </td>
-                                </tr>
+                                %s
                             </table>
                         </td>
                     </tr>
@@ -825,7 +822,8 @@ public class EmailService {
                         jobTitle,
                         application.getId(),
                         statusTitle,
-                        closingMessage(status));
+                        closingMessage(status),
+                        EmailFooter.MARKER);
     }
 
     private String statusMessage(String status) {
