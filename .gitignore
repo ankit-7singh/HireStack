@@ -1,0 +1,10 @@
+target/
+uploads/
+.env
+.env.*
+!.env.example
+application-local.*
+boot-error.log
+*.log
+.idea/
+.vscode/settings.json

@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport"
+      content="width=device-width,initial-scale=1">
+
+<title>Audit Log · HireStack</title>
+
+<link rel="stylesheet"
+      href="/webjars/bootstrap/5.3.3/css/bootstrap.min.css">
+
+<link rel="stylesheet"
+      href="/webjars/bootstrap-icons/1.11.3/font/bootstrap-icons.css">
+
+<link rel="stylesheet"
+      href="/css/theme.css">
+</head>
+
+<body>
+
+<div class="app-shell">
+
+<aside class="sidebar">
+
+    <a class="brand" href="/">
+        <img src="/logo.png"
+             alt="HireStack"
+             class="brand-logo">
+    </a>
+
+    <nav id="adminNav"></nav>
+
+    <div class="sidebar-bottom">
+        <button type="button"
+                onclick="logout()">
+            <i class="bi bi-box-arrow-right"></i>
+            <span>Sign out</span>
+        </button>
+    </div>
+
+</aside>
+
+<main class="main">
+
+<div class="topbar">
+
+    <div>
+        <div class="eyebrow">
+            ADMINISTRATION
+        </div>
+
+        <h1>Audit Log</h1>
+
+        <p class="muted mb-0">
+            Track account and recruitment activity.
+        </p>
+    </div>
+
+    <div id="userBadge"
+         class="user-badge"></div>
+
+</div>
+
+
+<div class="panel mb-4">
+
+    <div class="panel-header">
+
+        <div>
+            <h2>Filters</h2>
+
+            <p>
+                Filter audit records before viewing or exporting them.
+            </p>
+        </div>
+
+    </div>
+
+    <div class="row g-3">
+
+        <div class="col-md-3">
+
+            <label class="form-label">
+                Action
+            </label>
+
+            <select id="auditAction"
+                    class="form-select">
+
+                <option value="">
+                    All actions
+                </option>
+
+                <option value="USER_CREATED">
+                    USER_CREATED
+                </option>
+
+                <option value="USER_ROLE_CHANGED">
+                    USER_ROLE_CHANGED
+                </option>
+
+                <option value="USER_STATUS_CHANGED">
+                    USER_STATUS_CHANGED
+                </option>
+
+                <option value="USER_DELETED">
+                    USER_DELETED
+                </option>
+
+                <option value="LOGIN">
+                    LOGIN
+                </option>
+
+                <option value="JOB_CREATED">
+                    JOB_CREATED
+                </option>
+
+                <option value="JOB_UPDATED">
+                    JOB_UPDATED
+                </option>
+
+                <option value="JOB_CLOSED">
+                    JOB_CLOSED
+                </option>
+
+                <option value="APPLICATION_SUBMITTED">
+                    APPLICATION_SUBMITTED
+                </option>
+
+                <option value="APPLICATION_STATUS_CHANGED">
+                    APPLICATION_STATUS_CHANGED
+                </option>
+
+                <option value="APPLICATION_DELETED">
+                    APPLICATION_DELETED
+                </option>
+
+                <option value="INTERVIEW_SCHEDULED">
+                    INTERVIEW_SCHEDULED
+                </option>
+
+            </select>
+
+        </div>
+
+
+        <div class="col-md-2">
+
+            <label class="form-label">
+                Entity
+            </label>
+
+            <select id="auditEntity"
+                    class="form-select">
+
+                <option value="">
+                    All
+                </option>
+
+                <option value="USER">
+                    USER
+                </option>
+
+                <option value="JOB">
+                    JOB
+                </option>
+
+                <option value="APPLICATION">
+                    APPLICATION
+                </option>
+
+            </select>
+
+        </div>
+
+
+        <div class="col-md-4">
+
+            <label class="form-label">
+                Affected account
+            </label>
+
+            <select id="auditAccount"
+                    class="form-select">
+
+                <option value="">
+                    All accounts
+                </option>
+
+            </select>
+
+        </div>
+
+
+        <div class="col-md-3">
+
+            <label class="form-label">
+                From date
+            </label>
+
+            <input id="auditFrom"
+                   type="date"
+                   class="form-control">
+
+        </div>
+
+
+        <div class="col-md-3">
+
+            <label class="form-label">
+                To date
+            </label>
+
+            <input id="auditTo"
+                   type="date"
+                   class="form-control">
+
+        </div>
+
+    </div>
+
+
+    <div class="action-row mt-4">
+
+        <button class="btn btn-primary"
+                onclick="loadAdminAudit()">
+
+            <i class="bi bi-funnel"></i>
+            Apply Filters
+
+        </button>
+
+        <button class="btn btn-soft"
+                onclick="clearAuditFilters()">
+
+            Clear
+
+        </button>
+
+        <button class="btn btn-outline-success"
+                onclick="exportAuditCsv()">
+
+            <i class="bi bi-filetype-csv"></i>
+            Export CSV
+
+        </button>
+
+    </div>
+
+</div>
+
+
+<div class="panel">
+
+    <div class="panel-header">
+
+        <div>
+            <h2>Audit Activity</h2>
+
+            <p>
+                Latest matching records.
+            </p>
+        </div>
+
+        <button class="btn btn-soft btn-sm"
+                onclick="loadAdminAudit()">
+
+            <i class="bi bi-arrow-clockwise"></i>
+            Refresh
+
+        </button>
+
+    </div>
+
+    <div id="audit"></div>
+
+</div>
+
+</main>
+
+</div>
+
+<script src="/js/api.js"></script>
+<script src="/js/admin.js"></script>
+
+<script>
+function clearAuditFilters() {
+
+    document.getElementById(
+        'auditAction'
+    ).value = '';
+
+    document.getElementById(
+        'auditEntity'
+    ).value = '';
+
+    document.getElementById(
+        'auditAccount'
+    ).value = '';
+
+    document.getElementById(
+        'auditFrom'
+    ).value = '';
+
+    document.getElementById(
+        'auditTo'
+    ).value = '';
+
+    loadAdminAudit();
+}
+
+
+async function initAdminAudit() {
+
+    const user =
+        await requireAdmin();
+
+    if (!user) return;
+
+    document.getElementById(
+        'adminNav'
+    ).innerHTML =
+        adminNav('audit');
+
+    await loadAuditAccounts();
+    await loadAdminAudit();
+}
+
+initAdminAudit();
+</script>
+
+</body>
+</html>

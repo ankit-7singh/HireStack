@@ -1,0 +1,864 @@
+<!-- recruiter.html -->
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Recruiter · HireStack</title>
+
+  <link rel="stylesheet" href="/webjars/bootstrap/5.3.3/css/bootstrap.min.css">
+  <link rel="stylesheet" href="/webjars/bootstrap-icons/1.11.3/font/bootstrap-icons.css">
+  <link rel="stylesheet" href="/css/theme.css">
+
+  <style>
+    #editJobModal .modal-dialog {
+      max-height: calc(100vh - 2rem);
+    }
+    #editJobModal .modal-content {
+      max-height: calc(100vh - 2rem);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    #editJobModal .modal-header,
+    #editJobModal .modal-footer {
+      flex: 0 0 auto;
+      background: #ffffff;
+    }
+    #editJobModal .modal-body {
+      flex: 1 1 auto;
+      overflow-y: auto;
+    }
+    #editJobModal .modal-footer {
+      border-top: 1px solid #e5e7eb;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="app-shell">
+
+    <aside class="sidebar">
+      <a class="brand" href="/">
+        <img src="/logo.png" alt="HireStack" class="brand-logo">
+      </a>
+
+      <nav>
+        <a class="" href="/dashboard.html"><i class="bi bi-grid"></i><span>Dashboard</span></a>
+        <a class="" href="/profile.html" data-role-link="EMPLOYEE"><i class="bi bi-person"></i><span>Profile</span></a>
+        <a class="" href="/cv.html" data-role-link="EMPLOYEE"><i class="bi bi-file-earmark-pdf"></i><span>CV</span></a>
+        <a class="" href="/jobs.html"><i class="bi bi-briefcase"></i><span>Jobs</span></a>
+        <a class="active" href="/recruiter.html" data-role-link="RECRUITER"><i class="bi bi-person-workspace"></i><span>Recruiter</span></a>
+        <a class="" href="/admin.html" data-role-link="ADMIN"><i class="bi bi-shield-lock"></i><span>Admin</span></a>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <button type="button" onclick="logout()">
+          <i class="bi bi-box-arrow-right"></i>
+          <span>Sign out</span>
+        </button>
+      </div>
+    </aside>
+
+    <main class="main">
+
+      <div class="topbar">
+        <div>
+          <div class="eyebrow">RECRUITER WORKSPACE</div>
+          <h1>Hiring workspace</h1>
+          <p class="muted mb-0">
+            Create roles, review applicants and move candidates through the pipeline.
+          </p>
+        </div>
+        <div id="userBadge" class="user-badge"></div>
+      </div>
+
+      <div id="accessMessage" class="hidden"></div>
+
+      <!-- CREATE JOB -->
+      <div class="panel mb-4">
+        <div class="panel-header">
+          <div>
+            <h2>Create a job</h2>
+            <p>Publish a role with required skills and experience criteria.</p>
+          </div>
+        </div>
+
+        <form id="jobForm">
+          <div class="row g-3">
+            <div class="col-md-8">
+              <label class="form-label">Job title</label>
+              <input id="title" class="form-control" required placeholder="e.g. Java Backend Developer">
+            </div>
+
+            <div class="col-md-4">
+              <label class="form-label">Status</label>
+              <select id="status" class="form-select">
+                <option value="OPEN" selected>Open</option>
+                <option value="DRAFT">Draft</option>
+              </select>
+            </div>
+
+            <div class="col-12">
+              <label class="form-label">Description</label>
+              <textarea id="description" class="form-control" required
+                placeholder="Describe the role, responsibilities and requirements."></textarea>
+            </div>
+
+            <div class="col-md-4">
+              <label class="form-label">Department</label>
+              <input id="department" class="form-control" placeholder="Engineering">
+            </div>
+
+            <div class="col-md-4">
+              <label class="form-label">Location</label>
+              <input id="location" class="form-control" placeholder="Kolkata / Remote">
+            </div>
+
+            <div class="col-md-4">
+              <label class="form-label">Employment type</label>
+              <select id="employmentType" class="form-select">
+                <option value="Full time">Full time</option>
+                <option value="Part time">Part time</option>
+                <option value="Contract">Contract</option>
+                <option value="Internship">Internship</option>
+              </select>
+            </div>
+
+            <div class="col-md-4">
+              <label class="form-label">Required skills</label>
+              <input id="requiredSkills" class="form-control" placeholder="Java, Spring Boot, MySQL">
+            </div>
+
+            <div class="col-md-4">
+              <label class="form-label">Preferred skills</label>
+              <input id="preferredSkills" class="form-control" placeholder="Docker, Azure">
+            </div>
+
+            <div class="col-md-2">
+              <label class="form-label">Min experience</label>
+              <input id="minExp" type="number" min="0" step="0.1" class="form-control">
+            </div>
+
+            <div class="col-md-2">
+              <label class="form-label">Max experience</label>
+              <input id="maxExp" type="number" min="0" step="0.1" class="form-control">
+            </div>
+
+            <div class="col-md-4">
+              <label class="form-label">Salary min</label>
+              <input id="salaryMin" type="number" min="0" class="form-control">
+            </div>
+
+            <div class="col-md-4">
+              <label class="form-label">Salary max</label>
+              <input id="salaryMax" type="number" min="0" class="form-control">
+            </div>
+
+            <div class="col-md-4">
+              <label class="form-label">Application deadline</label>
+              <input id="deadline" type="date" class="form-control">
+            </div>
+          </div>
+
+          <div class="action-row mt-4">
+            <button class="btn btn-primary" type="submit" id="createJobBtn">
+              <i class="bi bi-plus-lg"></i>
+              Create job
+            </button>
+            <span id="jobMsg" class="small-muted"></span>
+          </div>
+        </form>
+      </div>
+
+      <!-- MY JOBS -->
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>My jobs</h2>
+            <p>Roles owned by this recruiter account.</p>
+          </div>
+        </div>
+        <div id="jobs"></div>
+      </div>
+
+      <!-- APPLICATIONS -->
+      <div class="section-head">
+        <div>
+          <h2>Applications</h2>
+          <p>Select a job above to review its candidates.</p>
+        </div>
+      </div>
+      <div id="applications"></div>
+
+    </main>
+  </div>
+
+  <!-- EDIT JOB MODAL -->
+  <div class="modal fade" id="editJobModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+      <form id="editJobForm" class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Edit job posting</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+
+        <div class="modal-body">
+          <input type="hidden" id="editJobId">
+          <div class="row g-3">
+            <div class="col-md-8">
+              <label class="form-label">Job title</label>
+              <input id="editTitle" class="form-control" required>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Status</label>
+              <select id="editStatus" class="form-select">
+                <option value="OPEN">OPEN</option>
+                <option value="DRAFT">DRAFT</option>
+                <option value="CLOSED">CLOSED</option>
+              </select>
+            </div>
+            <div class="col-12">
+              <label class="form-label">Description</label>
+              <textarea id="editDescription" class="form-control" rows="4" required></textarea>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Department</label>
+              <input id="editDepartment" class="form-control">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Location</label>
+              <input id="editLocation" class="form-control">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Employment type</label>
+              <select id="editEmploymentType" class="form-select">
+                <option value="Full time">Full time</option>
+                <option value="Part time">Part time</option>
+                <option value="Contract">Contract</option>
+                <option value="Internship">Internship</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Required skills (comma-separated)</label>
+              <input id="editRequiredSkills" class="form-control">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Preferred skills (comma-separated)</label>
+              <input id="editPreferredSkills" class="form-control">
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">Min experience</label>
+              <input id="editMinExp" type="number" min="0" step="0.1" class="form-control">
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">Max experience</label>
+              <input id="editMaxExp" type="number" min="0" step="0.1" class="form-control">
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">Salary min</label>
+              <input id="editSalaryMin" type="number" min="0" class="form-control">
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">Salary max</label>
+              <input id="editSalaryMax" type="number" min="0" class="form-control">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Application deadline</label>
+              <input id="editDeadline" type="date" class="form-control">
+            </div>
+          </div>
+          <div id="editJobMsg" class="mt-3 small"></div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="saveEditJobBtn">
+            <i class="bi bi-check2"></i> Save changes
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- INTERVIEW SCHEDULING DIALOG -->
+  <div class="modal fade" id="interviewModal" tabindex="-1" aria-labelledby="interviewModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <div>
+            <h5 class="modal-title" id="interviewModalLabel">Schedule interview</h5>
+            <div class="small text-muted">Enter the interview details that will be shared with the candidate.</div>
+          </div>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+
+        <div class="modal-body">
+          <input type="hidden" id="interviewApplicationId">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label for="interviewDate" class="form-label">Interview date</label>
+              <input type="date" id="interviewDate" class="form-control">
+            </div>
+            <div class="col-md-6">
+              <label for="interviewTime" class="form-label">Interview time</label>
+              <input type="time" id="interviewTime" class="form-control">
+            </div>
+            <div class="col-md-6">
+              <label for="interviewMode" class="form-label">Interview type</label>
+              <select id="interviewMode" class="form-select">
+                <option value="ONLINE">Online</option>
+                <option value="IN_PERSON">In person</option>
+                <option value="PHONE">Phone</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label for="interviewerName" class="form-label">Interviewer</label>
+              <input type="text" id="interviewerName" class="form-control" placeholder="e.g. Hiring Manager">
+            </div>
+            <div class="col-12">
+              <label for="meetingLink" class="form-label">Meeting link</label>
+              <input type="url" id="meetingLink" class="form-control" placeholder="https://teams.microsoft.com/...">
+              <div class="form-text">Required for online interviews.</div>
+            </div>
+            <div class="col-12">
+              <label for="interviewLocation" class="form-label">Location</label>
+              <input type="text" id="interviewLocation" class="form-control" placeholder="Office location">
+            </div>
+            <div class="col-12">
+              <label for="interviewNotes" class="form-label">Message to candidate</label>
+              <textarea id="interviewNotes" class="form-control" rows="4"
+                placeholder="Add any instructions or information for the candidate."></textarea>
+            </div>
+          </div>
+          <div id="interviewModalMessage" class="mt-3 small"></div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-primary" onclick="scheduleInterview()">
+            <i class="bi bi-calendar-check"></i> Schedule & notify candidate
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CANDIDATE PROFILE MODAL -->
+  <div class="modal fade" id="candidateProfileModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+      <div class="modal-content border-0 shadow-lg">
+        <div class="modal-header border-0 pb-0">
+          <div>
+            <h5 class="modal-title fw-semibold" id="cpName">Candidate Profile</h5>
+            <div class="small text-muted" id="cpSubtitle"></div>
+          </div>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body pt-2" id="cpBody">Loading…</div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/webjars/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
+  <script src="/js/api.js"></script>
+
+  <script>
+    let selectedJobId = null;
+    let interviewModal = null;
+    let editJobModal = null;
+    let recruiterJobsCache = [];
+    let isAdminUser = false;
+
+    function csvToJsonArray(value) {
+      return JSON.stringify(
+        String(value || '')
+          .split(',')
+          .map(x => x.trim())
+          .filter(Boolean)
+      );
+    }
+
+    function parseCsvSkills(jsonStr) {
+      if (!jsonStr) return '';
+      try {
+        const arr = JSON.parse(jsonStr);
+        return Array.isArray(arr) ? arr.join(', ') : String(jsonStr);
+      } catch {
+        return String(jsonStr);
+      }
+    }
+
+    async function init() {
+      const user = await requireUser();
+      if (!user) return;
+      renderUserBadge(user);
+      setupSidebarRoleLinks(user);
+      isAdminUser = (user.roles || []).includes('ADMIN');
+
+      if (!(user.roles || []).includes('RECRUITER') && !isAdminUser) {
+        document.getElementById('jobForm').remove();
+        document.getElementById('accessMessage').className = 'empty mb-4';
+        document.getElementById('accessMessage').textContent = 'Recruiter access is required.';
+        document.getElementById('jobs').innerHTML = '';
+        return;
+      }
+
+      await loadJobs();
+    }
+
+    async function loadJobs() {
+      const r = await api('/api/jobs/mine');
+      const el = document.getElementById('jobs');
+
+      if (!r.ok) {
+        el.innerHTML = '<div class="empty">Unable to load your jobs.</div>';
+        return;
+      }
+
+      const items = await r.json();
+      recruiterJobsCache = items;
+
+      el.innerHTML = items.map(j => `
+        <div class="list-row">
+          <div class="list-row-main">
+            <strong>${escapeHtml(j.title)}</strong>
+            <small>
+              ${escapeHtml(j.status)} · ${escapeHtml(j.location || 'Location not specified')} · ${escapeHtml(j.employmentType || 'Employment type not specified')}
+            </small>
+          </div>
+          <div class="action-row">
+            <span class="badge-status ${statusClass(j.status)}">${escapeHtml(j.status)}</span>
+            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="openEditJob(${Number(j.id)})">
+              <i class="bi bi-pencil"></i> Edit
+            </button>
+            <button class="btn btn-sm btn-outline-primary"
+              onclick="loadApplications(${Number(j.id)}, '${escapeHtml(j.title).replace(/'/g, "\\'")}')">
+              Applications
+            </button>
+            ${j.status === 'OPEN'
+              ? `<button class="btn btn-sm btn-outline-secondary" onclick="closeJob(${Number(j.id)})">Close</button>`
+              : ''}
+          </div>
+        </div>
+      `).join('') || '<div class="empty"><i class="bi bi-briefcase"></i>No jobs yet. Create your first role above.</div>';
+    }
+
+    function openEditJob(jobId) {
+      const job = recruiterJobsCache.find(j => Number(j.id) === Number(jobId));
+      if (!job) return;
+
+      document.getElementById('editJobId').value = job.id;
+      document.getElementById('editTitle').value = job.title || '';
+      document.getElementById('editStatus').value = job.status || 'OPEN';
+      document.getElementById('editDescription').value = job.description || '';
+      document.getElementById('editDepartment').value = job.department || '';
+      document.getElementById('editLocation').value = job.location || '';
+      document.getElementById('editEmploymentType').value = job.employmentType || 'Full time';
+      document.getElementById('editRequiredSkills').value = parseCsvSkills(job.requiredSkillsJson);
+      document.getElementById('editPreferredSkills').value = parseCsvSkills(job.preferredSkillsJson);
+      document.getElementById('editMinExp').value = job.minExperienceYears ?? '';
+      document.getElementById('editMaxExp').value = job.maxExperienceYears ?? '';
+      document.getElementById('editSalaryMin').value = job.salaryMin ?? '';
+      document.getElementById('editSalaryMax').value = job.salaryMax ?? '';
+      document.getElementById('editDeadline').value = job.deadline || '';
+      document.getElementById('editJobMsg').textContent = '';
+      document.getElementById('editJobMsg').className = 'mt-3 small';
+
+      editJobModal = bootstrap.Modal.getOrCreateInstance(document.getElementById('editJobModal'));
+      editJobModal.show();
+    }
+
+    document.getElementById('editJobForm').onsubmit = async e => {
+      e.preventDefault();
+      const jobId = document.getElementById('editJobId').value;
+      const btn = document.getElementById('saveEditJobBtn');
+      const msg = document.getElementById('editJobMsg');
+      btn.disabled = true;
+      msg.textContent = 'Saving changes...';
+      msg.className = 'mt-3 small text-muted';
+
+      const payload = {
+        title: document.getElementById('editTitle').value.trim(),
+        description: document.getElementById('editDescription').value.trim(),
+        department: document.getElementById('editDepartment').value.trim(),
+        location: document.getElementById('editLocation').value.trim(),
+        employmentType: document.getElementById('editEmploymentType').value,
+        requiredSkillsJson: csvToJsonArray(document.getElementById('editRequiredSkills').value),
+        preferredSkillsJson: csvToJsonArray(document.getElementById('editPreferredSkills').value),
+        minExperienceYears: document.getElementById('editMinExp').value ? Number(document.getElementById('editMinExp').value) : null,
+        maxExperienceYears: document.getElementById('editMaxExp').value ? Number(document.getElementById('editMaxExp').value) : null,
+        salaryMin: document.getElementById('editSalaryMin').value ? Number(document.getElementById('editSalaryMin').value) : null,
+        salaryMax: document.getElementById('editSalaryMax').value ? Number(document.getElementById('editSalaryMax').value) : null,
+        deadline: document.getElementById('editDeadline').value || null,
+        status: document.getElementById('editStatus').value
+      };
+
+      const endpoint = isAdminUser
+        ? '/api/admin/jobs/' + Number(jobId)
+        : '/api/jobs/' + Number(jobId);
+
+      try {
+        const r = await api(endpoint, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (r.ok) {
+          showToast('Job updated.', 'success');
+          editJobModal?.hide();
+          await loadJobs();
+        } else {
+          const j = await r.json().catch(() => ({}));
+          msg.textContent = j.message || `Unable to update job (HTTP ${r.status}).`;
+          msg.className = 'mt-3 small text-danger';
+        }
+      } catch {
+        msg.textContent = 'Network error while updating job.';
+        msg.className = 'mt-3 small text-danger';
+      } finally {
+        btn.disabled = false;
+      }
+    };
+
+    document.getElementById('jobForm').onsubmit = async e => {
+      e.preventDefault();
+      const payload = {
+        title: document.getElementById('title').value.trim(),
+        description: document.getElementById('description').value.trim(),
+        department: document.getElementById('department').value.trim(),
+        location: document.getElementById('location').value.trim(),
+        employmentType: document.getElementById('employmentType').value,
+        requiredSkillsJson: csvToJsonArray(document.getElementById('requiredSkills').value),
+        preferredSkillsJson: csvToJsonArray(document.getElementById('preferredSkills').value),
+        minExperienceYears: document.getElementById('minExp').value ? Number(document.getElementById('minExp').value) : null,
+        maxExperienceYears: document.getElementById('maxExp').value ? Number(document.getElementById('maxExp').value) : null,
+        salaryMin: document.getElementById('salaryMin').value ? Number(document.getElementById('salaryMin').value) : null,
+        salaryMax: document.getElementById('salaryMax').value ? Number(document.getElementById('salaryMax').value) : null,
+        deadline: document.getElementById('deadline').value || null,
+        status: document.getElementById('status').value
+      };
+
+      const r = await api('/api/jobs', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      const msg = document.getElementById('jobMsg');
+      if (r.ok) {
+        msg.textContent = 'Job created successfully.';
+        msg.style.color = 'var(--success)';
+        document.getElementById('jobForm').reset();
+        await loadJobs();
+      } else {
+        const j = await r.json().catch(() => ({}));
+        msg.textContent = j.message || 'Unable to create job.';
+        msg.style.color = 'var(--danger)';
+      }
+    };
+
+    async function closeJob(id) {
+      if (!confirm('Close this job?')) return;
+      const r = await api('/api/jobs/' + id + '/close', { method: 'POST' });
+      if (r.ok) {
+        showToast('Job closed.', 'success');
+        await loadJobs();
+      } else {
+        const j = await r.json().catch(() => ({}));
+        showToast(j.message || 'Unable to close job.', 'error');
+      }
+    }
+
+    async function loadApplications(id, title) {
+      selectedJobId = id;
+      const el = document.getElementById('applications');
+      el.innerHTML = '<div class="panel"><div class="small-muted">Loading applications…</div></div>';
+
+      const r = await api('/api/applications/job/' + id);
+      if (!r.ok) {
+        el.innerHTML = '<div class="empty">Unable to load applications.</div>';
+        return;
+      }
+
+      const items = await r.json();
+      el.innerHTML = `
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2>${escapeHtml(title || 'Job')} · candidates</h2>
+              <p>${items.length} application(s)</p>
+            </div>
+          </div>
+          ${items.length
+            ? items.map(a => applicationHtml(a)).join('')
+            : '<div class="empty">No applications for this job yet.</div>'}
+        </div>
+      `;
+    }
+
+    function parseJsonArray(value) {
+      if (Array.isArray(value)) return value;
+      try {
+        const x = JSON.parse(value || '[]');
+        return Array.isArray(x) ? x : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function applicationHtml(a) {
+      const matched = parseJsonArray(a.atsMatchedSkills);
+      const missing = parseJsonArray(a.atsMissingSkills);
+      const score = a.atsScore != null ? Number(a.atsScore).toFixed(2) + '%' : 'Pending';
+      const candidateUserId = a.employeeId ?? a.userId ?? a.candidateId ?? a.applicantId ?? null;
+
+      return `
+        <div class="app-card">
+          <div class="app-card-header">
+            <div>
+              <h3>${escapeHtml(a.employeeName || 'Candidate')}</h3>
+              <p class="mb-1"><strong>Email:</strong> ${escapeHtml(a.employeeEmail || 'Not available')}</p>
+              <p class="mb-0"><strong>Phone:</strong> ${escapeHtml(a.employeePhone || 'Not available')}</p>
+              <p>
+                Application #${escapeHtml(a.id)} · CV #${escapeHtml(a.cvId)} ·
+                ${a.appliedAt ? new Date(a.appliedAt).toLocaleString() : ''}
+              </p>
+            </div>
+            <div class="text-end">
+              <div class="ats-score">${escapeHtml(score)}</div>
+              <span class="badge-status ${statusClass(a.status)}">${escapeHtml(a.status)}</span>
+            </div>
+          </div>
+
+          ${matched.length || missing.length
+            ? `<div class="ats-reasons">
+                ${matched.map(x => `<span><i class="bi bi-check2"></i> ${escapeHtml(x)}</span>`).join('')}
+                ${missing.map(x => `<span><i class="bi bi-dash"></i> ${escapeHtml(x)}</span>`).join('')}
+              </div>`
+            : ''}
+
+          <div class="action-row mt-3">
+            <button type="button" class="btn btn-sm btn-outline-secondary"
+              onclick="openCandidateProfile(${candidateUserId ? Number(candidateUserId) : 'null'})">
+              <i class="bi bi-person-lines-fill"></i> View profile
+            </button>
+
+            <select class="form-select form-select-sm" style="max-width:190px" id="status-${a.id}">
+              ${['APPLIED','ATS_SCREENING','UNDER_REVIEW','SHORTLISTED','INTERVIEW','SELECTED','REJECTED']
+                .map(s => `<option value="${s}" ${s === a.status ? 'selected' : ''}>${s}</option>`)
+                .join('')}
+            </select>
+
+            <button class="btn btn-sm btn-primary" onclick="changeApplicationStatus(${Number(a.id)})">
+              Update status
+            </button>
+
+            ${a.status === 'SHORTLISTED'
+              ? `<button class="btn btn-sm btn-success" onclick="openInterviewDialog(${Number(a.id)})">
+                  <i class="bi bi-calendar-event"></i> Schedule interview
+                </button>`
+              : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    function ensureRecruiterProfileStyles() {
+      if (document.getElementById('hsProfileModalStyles')) return;
+      const style = document.createElement('style');
+      style.id = 'hsProfileModalStyles';
+      style.textContent = `
+        .hs-pm-header { display:flex; align-items:center; gap:14px; padding:16px 18px; border-radius:14px; background:linear-gradient(135deg,#0f172a 0%,#1e293b 100%); color:#fff; margin-bottom:16px; }
+        .hs-pm-avatar { width:54px; height:54px; border-radius:14px; flex:0 0 auto; background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.22); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:19px; }
+        .hs-pm-kpis { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin-bottom:16px; }
+        @media (max-width:576px) { .hs-pm-kpis { grid-template-columns:1fr; } }
+        .hs-pm-kpi { border:1px solid #e5e7eb; border-radius:12px; padding:12px 14px; background:#f8fafc; }
+        .hs-pm-kpi-label { font-size:11px; text-transform:uppercase; letter-spacing:.05em; color:#64748b; font-weight:600; }
+        .hs-pm-kpi-val { font-size:16px; font-weight:700; color:#0f172a; margin-top:2px; }
+        .hs-pm-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px 18px; margin-bottom:16px; }
+        @media (max-width:576px) { .hs-pm-grid { grid-template-columns:1fr; } }
+        .hs-pm-item-label { font-size:12px; color:#64748b; }
+        .hs-pm-item-val { font-size:14px; font-weight:600; color:#111827; }
+        .hs-pm-section { border-top:1px solid #eef2f6; padding-top:14px; margin-top:14px; }
+        .hs-pm-section-title { font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:#475569; margin-bottom:8px; }
+        .hs-pm-chip { display:inline-flex; align-items:center; padding:4px 10px; border-radius:999px; font-size:12px; font-weight:500; background:#eff6ff; color:#1d4ed8; border:1px solid #dbeafe; margin:0 6px 6px 0; }
+      `;
+      document.head.appendChild(style);
+    }
+
+    async function openCandidateProfile(userId) {
+      if (!userId) {
+        showToast('Candidate ID is missing for this application.', 'error');
+        return;
+      }
+      ensureRecruiterProfileStyles();
+      const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('candidateProfileModal'));
+      document.getElementById('cpName').textContent = 'Candidate Profile';
+      document.getElementById('cpSubtitle').textContent = '';
+      document.getElementById('cpBody').innerHTML = '<div class="small text-muted py-3">Loading profile…</div>';
+      modal.show();
+
+      const r = await api('/api/profile/candidates/' + Number(userId));
+      if (!r.ok) {
+        const errText = await r.text().catch(() => '');
+        document.getElementById('cpBody').innerHTML =
+          `<div class="alert alert-danger mb-0">Unable to load candidate profile (HTTP ${r.status}). ${escapeHtml(errText)}</div>`;
+        return;
+      }
+
+      const p = await r.json();
+      const name = p.name || 'Candidate';
+      const initials = name.split(/\s+/).slice(0, 2).map(s => s[0]?.toUpperCase() || '').join('') || 'HS';
+      const skills = parseJsonArray(p.skillsJson);
+      const prevOrgs = parseJsonArray(p.previousOrganisations);
+      const edu = parseJsonArray(p.educationJson);
+      const certs = parseJsonArray(p.certificationsJson);
+      const fmtMoney = v => v == null ? 'Not specified' : '₹' + Number(v).toLocaleString('en-IN');
+
+      document.getElementById('cpName').textContent = name;
+      document.getElementById('cpSubtitle').textContent = `${p.headline || 'No headline set'} · ${p.email || ''}`;
+      document.getElementById('cpBody').innerHTML = `
+        <div class="hs-pm-header">
+          <div class="hs-pm-avatar">${escapeHtml(initials)}</div>
+          <div class="flex-grow-1 min-w-0">
+            <div class="d-flex flex-wrap align-items-center gap-2">
+              <h4 class="mb-0 text-white fw-bold">${escapeHtml(name)}</h4>
+              ${p.status ? `<span class="badge bg-light text-dark">${escapeHtml(p.status)}</span>` : ''}
+            </div>
+            <div class="small text-white-50 mt-1">${escapeHtml(p.headline || 'No headline set')}</div>
+            <div class="small text-white-50">${escapeHtml(p.email || '')} · ${escapeHtml((p.countryCode || '') + ' ' + (p.phoneNumber || '—'))}</div>
+          </div>
+        </div>
+        <div class="hs-pm-kpis">
+          <div class="hs-pm-kpi"><div class="hs-pm-kpi-label">Experience</div><div class="hs-pm-kpi-val">${p.totalExperienceYears != null ? escapeHtml(p.totalExperienceYears) + ' yrs' : '—'}</div></div>
+          <div class="hs-pm-kpi"><div class="hs-pm-kpi-label">Current CTC</div><div class="hs-pm-kpi-val">${fmtMoney(p.currentCtc)}</div></div>
+          <div class="hs-pm-kpi"><div class="hs-pm-kpi-label">Expected CTC</div><div class="hs-pm-kpi-val">${fmtMoney(p.expectedSalary)}</div></div>
+        </div>
+        <div class="hs-pm-grid">
+          <div><div class="hs-pm-item-label">Current Organisation</div><div class="hs-pm-item-val">${escapeHtml(p.currentOrganisation || '—')}</div></div>
+          <div><div class="hs-pm-item-label">Current Designation</div><div class="hs-pm-item-val">${escapeHtml(p.currentDesignation || '—')}</div></div>
+          <div><div class="hs-pm-item-label">Preferred Location</div><div class="hs-pm-item-val">${escapeHtml(p.preferredLocation || '—')}</div></div>
+          <div><div class="hs-pm-item-label">Notice Period</div><div class="hs-pm-item-val">${p.noticePeriodDays != null ? escapeHtml(p.noticePeriodDays) + ' days' : '—'}</div></div>
+        </div>
+        <div class="hs-pm-section">
+          <div class="hs-pm-section-title">Skills</div>
+          ${skills.length ? skills.map(s => `<span class="hs-pm-chip">${escapeHtml(s)}</span>`).join('') : '<span class="small text-muted">No skills added.</span>'}
+        </div>
+        <div class="hs-pm-section">
+          <div class="hs-pm-section-title">Education</div>
+          ${edu.length ? `<ul class="mb-0 ps-3 small">${edu.map(x => `<li class="mb-1">${escapeHtml(x)}</li>`).join('')}</ul>` : '<span class="small text-muted">No education records added.</span>'}
+        </div>
+        <div class="hs-pm-section">
+          <div class="hs-pm-section-title">Previous Organisations</div>
+          ${prevOrgs.length ? `<ul class="mb-0 ps-3 small">${prevOrgs.map(x => `<li class="mb-1">${escapeHtml(x)}</li>`).join('')}</ul>` : '<span class="small text-muted">No previous organisations listed.</span>'}
+        </div>
+        <div class="hs-pm-section">
+          <div class="hs-pm-section-title">Certifications</div>
+          ${certs.length ? `<ul class="mb-0 ps-3 small">${certs.map(x => `<li class="mb-1">${escapeHtml(x)}</li>`).join('')}</ul>` : '<span class="small text-muted">No certifications added.</span>'}
+        </div>
+      `;
+    }
+
+    async function changeApplicationStatus(id) {
+      const status = document.getElementById('status-' + id).value;
+      const r = await api('/api/applications/' + id + '/status', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status, note: 'Updated from recruiter workspace' })
+      });
+      if (r.ok) {
+        showToast('Application status updated.', 'success');
+        if (selectedJobId) loadApplications(selectedJobId, 'Selected job');
+      } else {
+        const j = await r.json().catch(() => ({}));
+        showToast(j.message || 'Unable to update application.', 'error');
+      }
+    }
+
+    function openInterviewDialog(applicationId) {
+      document.getElementById('interviewApplicationId').value = applicationId;
+      document.getElementById('interviewDate').value = '';
+      document.getElementById('interviewTime').value = '';
+      document.getElementById('interviewMode').value = 'ONLINE';
+      document.getElementById('interviewerName').value = '';
+      document.getElementById('meetingLink').value = '';
+      document.getElementById('interviewLocation').value = '';
+      document.getElementById('interviewNotes').value = '';
+      document.getElementById('interviewModalMessage').textContent = '';
+
+      interviewModal = bootstrap.Modal.getOrCreateInstance(document.getElementById('interviewModal'));
+      interviewModal.show();
+    }
+
+    async function scheduleInterview() {
+      const applicationId = document.getElementById('interviewApplicationId').value;
+      const date = document.getElementById('interviewDate').value;
+      const time = document.getElementById('interviewTime').value;
+      const mode = document.getElementById('interviewMode').value;
+      const interviewer = document.getElementById('interviewerName').value.trim();
+      const meetingLink = document.getElementById('meetingLink').value.trim();
+      const location = document.getElementById('interviewLocation').value.trim();
+      const notes = document.getElementById('interviewNotes').value.trim();
+      const message = document.getElementById('interviewModalMessage');
+
+      if (!date || !time) {
+        message.textContent = 'Interview date and time are required.';
+        message.className = 'mt-3 small text-danger';
+        return;
+      }
+      if (mode === 'ONLINE' && !meetingLink) {
+        message.textContent = 'Meeting link is required for an online interview.';
+        message.className = 'mt-3 small text-danger';
+        return;
+      }
+
+      const scheduledAt = `${date}T${time}`;
+      const selectedDateTime = new Date(`${date}T${time}`);
+      if (Number.isNaN(selectedDateTime.getTime()) || selectedDateTime <= new Date()) {
+        message.textContent = 'Interview time must be in the future.';
+        message.className = 'mt-3 small text-danger';
+        return;
+      }
+
+      const payload = {
+        applicationId: Number(applicationId),
+        scheduledAt,
+        mode,
+        interviewerName: interviewer,
+        meetingLink,
+        location,
+        notes
+      };
+
+      message.textContent = 'Scheduling interview...';
+      message.className = 'mt-3 small text-muted';
+
+      const response = await api('/api/interviews', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      if (response.ok) {
+        message.textContent = 'Interview scheduled and candidate notified.';
+        message.className = 'mt-3 small text-success';
+        setTimeout(() => {
+          interviewModal?.hide();
+          if (selectedJobId) loadApplications(selectedJobId, 'Selected job');
+        }, 800);
+      } else {
+        const result = await response.json().catch(() => ({}));
+        message.textContent = result.message || 'Unable to schedule interview.';
+        message.className = 'mt-3 small text-danger';
+      }
+    }
+
+    init();
+  </script>
+
+</body>
+
+</html>

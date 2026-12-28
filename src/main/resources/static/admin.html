@@ -1,0 +1,194 @@
+<!--admin.html-->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+
+<title>Admin Dashboard · HireStack</title>
+
+<link rel="stylesheet"
+      href="/webjars/bootstrap/5.3.3/css/bootstrap.min.css">
+
+<link rel="stylesheet"
+      href="/webjars/bootstrap-icons/1.11.3/font/bootstrap-icons.css">
+
+<link rel="stylesheet"
+      href="/css/theme.css">
+</head>
+
+<body>
+
+<div class="app-shell">
+
+<aside class="sidebar">
+
+    <a class="brand" href="/">
+        <img src="/logo.png"
+             alt="HireStack"
+             class="brand-logo">
+    </a>
+
+    <nav id="adminNav"></nav>
+
+    <div class="sidebar-bottom">
+        <button type="button"
+                onclick="logout()">
+            <i class="bi bi-box-arrow-right"></i>
+            <span>Sign out</span>
+        </button>
+    </div>
+
+</aside>
+
+<main class="main">
+
+    <div class="topbar">
+
+        <div>
+            <div class="eyebrow">
+                ADMINISTRATION
+            </div>
+
+            <h1>Admin Dashboard</h1>
+
+            <p class="muted mb-0">
+                Manage users, recruitment activity and system audit records.
+            </p>
+        </div>
+
+        <div id="userBadge"
+             class="user-badge"></div>
+
+    </div>
+
+    <div class="row g-4">
+
+        <div class="col-md-6 col-xl-3">
+
+            <a href="/admin-users.html"
+               class="text-decoration-none">
+
+                <div class="panel h-100">
+
+                    <div class="mb-3">
+                        <i class="bi bi-people fs-2"></i>
+                    </div>
+
+                    <h2>Users Management</h2>
+
+                    <p class="muted mb-0">
+                        Create accounts, manage roles,
+                        status and user deletion.
+                    </p>
+
+                </div>
+
+            </a>
+
+        </div>
+
+
+        <div class="col-md-6 col-xl-3">
+
+            <a href="/admin-jobs.html"
+               class="text-decoration-none">
+
+                <div class="panel h-100">
+
+                    <div class="mb-3">
+                        <i class="bi bi-briefcase fs-2"></i>
+                    </div>
+
+                    <h2>Jobs</h2>
+
+                    <p class="muted mb-0">
+                        View and manage recruitment
+                        job postings.
+                    </p>
+
+                </div>
+
+            </a>
+
+        </div>
+
+
+        <div class="col-md-6 col-xl-3">
+
+            <a href="/admin-applications.html"
+               class="text-decoration-none">
+
+                <div class="panel h-100">
+
+                    <div class="mb-3">
+                        <i class="bi bi-file-earmark-text fs-2"></i>
+                    </div>
+
+                    <h2>Applications</h2>
+
+                    <p class="muted mb-0">
+                        Review candidates, ATS results,
+                        CVs and application status.
+                    </p>
+
+                </div>
+
+            </a>
+
+        </div>
+
+
+        <div class="col-md-6 col-xl-3">
+
+            <a href="/admin-audit.html"
+               class="text-decoration-none">
+
+                <div class="panel h-100">
+
+                    <div class="mb-3">
+                        <i class="bi bi-journal-text fs-2"></i>
+                    </div>
+
+                    <h2>Audit Log</h2>
+
+                    <p class="muted mb-0">
+                        Track account changes,
+                        recruitment actions and exports.
+                    </p>
+
+                </div>
+
+            </a>
+
+        </div>
+
+    </div>
+
+</main>
+
+</div>
+
+<script src="/js/api.js"></script>
+
+<script src="/js/admin.js"></script>
+
+<script>
+async function initAdminDashboard() {
+
+    const user =
+        await requireAdmin();
+
+    if (!user) return;
+
+    document.getElementById(
+        'adminNav'
+    ).innerHTML =
+        adminNav('dashboard');
+}
+
+initAdminDashboard();
+</script>
+
+</body>
+</html>

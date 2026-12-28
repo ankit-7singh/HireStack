@@ -1,0 +1,175 @@
+async function ensureCsrf() {
+    await fetch('/api/auth/csrf', {
+        credentials: 'same-origin'
+    });
+}
+
+function csrfToken() {
+    const match = document.cookie.match(
+        /(?:^|; )XSRF-TOKEN=([^;]+)/
+    );
+
+    return match ? decodeURIComponent(match[1]) : '';
+}
+
+async function api(url, options = {}) {
+    const method = (options.method || 'GET').toUpperCase();
+
+    if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) {
+        await ensureCsrf();
+    }
+
+    const headers = new Headers(options.headers || {});
+
+    headers.set('Accept', 'application/json');
+
+    /*
+     * Do not set Content-Type manually for FormData.
+     * The browser must create:
+     *
+     * multipart/form-data; boundary=...
+     */
+    if (
+        options.body &&
+        !(options.body instanceof FormData) &&
+        !headers.has('Content-Type')
+    ) {
+        headers.set('Content-Type', 'application/json');
+    }
+
+    if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) {
+        const token = csrfToken();
+
+        if (token) {
+            headers.set('X-XSRF-TOKEN', token);
+        }
+    }
+
+    return fetch(url, {
+        ...options,
+        method,
+        headers,
+        credentials: 'same-origin'
+    });
+}
+
+
+async function requireUser() {
+    const response = await api('/api/auth/me');
+
+    if (response.status === 401 || response.status === 403) {
+        window.location.href = '/login.html';
+        return null;
+    }
+
+    if (!response.ok) {
+        throw new Error('Unable to load current user.');
+    }
+
+    return await response.json();
+}
+
+
+function renderUserBadge(user) {
+    const badge = document.getElementById('userBadge');
+
+    if (!badge) {
+        return;
+    }
+
+    const name = user.name || user.email || 'User';
+
+    const roles = Array.isArray(user.roles)
+        ? user.roles
+        : [];
+
+    const role = roles.length > 0
+        ? roles.join(' · ')
+        : 'USER';
+
+    badge.textContent = `${name} · ${role}`;
+}
+
+
+function setupSidebarRoleLinks(user) {
+    const roles = Array.isArray(user.roles)
+        ? user.roles
+        : [];
+
+    document.querySelectorAll('[data-role-link]').forEach(link => {
+        const requiredRole = link.dataset.roleLink;
+
+        if (roles.includes(requiredRole)) {
+            link.style.display = '';
+        } else {
+            link.style.display = 'none';
+        }
+    });
+}
+
+
+function escapeHtml(value) {
+    return String(value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+}
+
+
+async function logout() {
+    try {
+        await api('/api/auth/logout', {
+            method: 'POST'
+        });
+    } catch (error) {
+        console.error('Logout request failed:', error);
+    } finally {
+        window.location.href = '/login.html';
+    }
+}
+
+document.addEventListener('DOMContentLoaded', async () => {
+    try {
+        const response = await api('/api/auth/me');
+
+        if (!response.ok) {
+            return;
+        }
+
+        const user = await response.json();
+
+        renderUserBadge(user);
+        setupSidebarRoleLinks(user);
+
+    } catch (error) {
+        console.error('Unable to initialize navigation:', error);
+    }
+});
+function statusClass(status) {
+    const s = String(status || '').toUpperCase();
+    if (['OPEN', 'ACTIVE', 'SELECTED'].includes(s)) return 'success';
+    if (['REJECTED', 'CLOSED', 'DISABLED', 'DELETED', 'WITHDRAWN'].includes(s)) return 'danger';
+    if (['SHORTLISTED', 'INTERVIEW', 'UNDER_REVIEW', 'ATS_SCREENING', 'DRAFT'].includes(s)) return 'info';
+    return 'info';
+}
+
+function showToast(message, type = 'info') {
+    let container = document.getElementById('toastContainer');
+    if (!container) {
+        container = document.createElement('div');
+        container.id = 'toastContainer';
+        container.style.cssText = 'position:fixed;right:24px;bottom:24px;z-index:9999;display:flex;flex-direction:column;gap:10px;max-width:380px;';
+        document.body.appendChild(container);
+    }
+
+    const toast = document.createElement('div');
+    toast.className = 'panel';
+    toast.style.cssText = 'padding:14px 18px;margin:0;box-shadow:0 10px 30px rgba(0,0,0,.12);';
+    toast.innerHTML = `<strong>${escapeHtml(message)}</strong>`;
+    if (type === 'success') toast.style.borderLeft = '4px solid #198754';
+    if (type === 'error') toast.style.borderLeft = '4px solid #dc3545';
+    container.appendChild(toast);
+    setTimeout(() => toast.remove(), 3500);
+}

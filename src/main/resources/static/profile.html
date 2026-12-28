@@ -1,0 +1,405 @@
+<!--profile.html-->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Profile · HireStack</title>
+<link rel="stylesheet" href="/webjars/bootstrap/5.3.3/css/bootstrap.min.css">
+<link rel="stylesheet" href="/webjars/bootstrap-icons/1.11.3/font/bootstrap-icons.css">
+<link rel="stylesheet" href="/css/theme.css">
+<style>
+  .required { color: var(--danger); font-weight: 700; }
+  .form-control::placeholder, .form-select::placeholder { color: #9aa4b2; opacity: 1; }
+  .form-control.is-invalid { border-color: var(--danger); }
+  .form-control.is-invalid:focus { box-shadow: 0 0 0 3px rgba(192,57,43,.10); }
+  .field-error { display:none; margin-top:5px; color:var(--danger); font-size:12px; }
+  .profile-grid { display:grid; grid-template-columns: 300px 1fr; gap:24px; align-items:start; }
+  @media (max-width: 992px) { .profile-grid { grid-template-columns: 1fr; } }
+  .profile-card-sticky { position:sticky; top:20px; }
+  .avatar-circle {
+    width:68px; height:68px; border-radius:18px;
+    background:#111827; color:#fff; display:flex; align-items:center; justify-content:center;
+    font-size:24px; font-weight:700;
+  }
+  .meta-kv { display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid #eef2f6; font-size:13px; }
+  .meta-kv:last-child { border-bottom:0; }
+  .meta-label { color:#6b7280; }
+  .meta-val { font-weight:600; color:#111827; text-align:right; }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar">
+    <a class="brand" href="/"><img src="/logo.png" alt="HireStack" class="brand-logo"></a>
+    <nav>
+      <a href="/dashboard.html"><i class="bi bi-grid"></i><span>Dashboard</span></a>
+      <a class="active" href="/profile.html"><i class="bi bi-person"></i><span>Profile</span></a>
+      <a href="/cv.html"><i class="bi bi-file-earmark-pdf"></i><span>CV</span></a>
+      <a href="/jobs.html"><i class="bi bi-briefcase"></i><span>Jobs</span></a>
+      <a href="/recruiter.html" data-role-link="RECRUITER"><i class="bi bi-person-workspace"></i><span>Recruiter</span></a>
+      <a href="/admin.html" data-role-link="ADMIN"><i class="bi bi-shield-lock"></i><span>Admin</span></a>
+    </nav>
+    <div class="sidebar-bottom">
+      <button type="button" onclick="logout()"><i class="bi bi-box-arrow-right"></i><span>Sign out</span></button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div>
+        <div class="eyebrow">EMPLOYEE PROFILE</div>
+        <h1>Build your professional profile</h1>
+        <p class="muted mb-0">Keep your skills, compensation, and experience up to date for ATS matching and recruiter review.</p>
+      </div>
+      <div id="userBadge" class="user-badge"></div>
+    </div>
+
+    <div class="profile-grid">
+      <div class="panel profile-card-sticky">
+        <div class="d-flex align-items-center gap-3 mb-3">
+          <div class="avatar-circle" id="avatarInitials">HS</div>
+          <div>
+            <h2 class="h5 mb-1" id="summaryName">Candidate</h2>
+            <div class="small text-muted" id="summaryHeadline">Add a professional headline</div>
+          </div>
+        </div>
+        <div class="meta-kv"><span class="meta-label">Email</span><span class="meta-val" id="summaryEmail">—</span></div>
+        <div class="meta-kv"><span class="meta-label">Phone</span><span class="meta-val" id="summaryPhone">—</span></div>
+        <div class="meta-kv"><span class="meta-label">Current Organisation</span><span class="meta-val" id="summaryOrg">—</span></div>
+        <div class="meta-kv"><span class="meta-label">Experience</span><span class="meta-val" id="summaryExp">—</span></div>
+        <div class="meta-kv"><span class="meta-label">Current CTC</span><span class="meta-val" id="summaryCurrentCtc">—</span></div>
+        <div class="meta-kv"><span class="meta-label">Expected CTC</span><span class="meta-val" id="summaryExpectedCtc">—</span></div>
+        <div class="meta-kv"><span class="meta-label">Notice Period</span><span class="meta-val" id="summaryNotice">—</span></div>
+        <div class="mt-3 pt-2 border-top">
+          <div class="small text-muted mb-2 fw-semibold">Skills</div>
+          <div id="summarySkills" class="d-flex flex-wrap gap-1">
+            <span class="small text-muted">—</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <form id="profileForm">
+          <div class="form-section">
+            <h3>Basic &amp; professional information</h3>
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label" for="fullName">Full name</label>
+                <input id="fullName" class="form-control" placeholder="e.g. Ankit Singh">
+              </div>
+              <div class="col-md-2">
+                <label class="form-label" for="countryCode">Code</label>
+                <input id="countryCode" class="form-control" placeholder="+91">
+              </div>
+              <div class="col-md-4">
+                <label class="form-label" for="phoneNumber">Phone number</label>
+                <input id="phoneNumber" class="form-control" placeholder="9876543210">
+              </div>
+              <div class="col-md-8">
+                <label class="form-label" for="headline">Professional headline <span class="required">*</span></label>
+                <input id="headline" class="form-control" placeholder="e.g. Senior IAM & Cloud Engineer" required>
+                <div id="headlineError" class="field-error"></div>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label" for="exp">Experience (years) <span class="required">*</span></label>
+                <input id="exp" type="number" min="0" max="99" step="0.1" class="form-control" placeholder="e.g. 4.0" required>
+                <div id="expError" class="field-error"></div>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label" for="org">Current organisation <span class="required">*</span></label>
+                <input id="org" class="form-control" placeholder="e.g. Wipro" required>
+                <div id="orgError" class="field-error"></div>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label" for="designation">Current designation <span class="required">*</span></label>
+                <input id="designation" class="form-control" placeholder="e.g. IAM Engineer" required>
+                <div id="designationError" class="field-error"></div>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label" for="currentCtc">Current CTC (INR / yr)</label>
+                <input id="currentCtc" type="number" min="0" step="1000" class="form-control" placeholder="e.g. 900000">
+              </div>
+              <div class="col-md-4">
+                <label class="form-label" for="salary">Expected CTC (INR / yr)</label>
+                <input id="salary" type="number" min="0" step="1000" class="form-control" placeholder="e.g. 1400000">
+              </div>
+              <div class="col-md-4">
+                <label class="form-label" for="notice">Notice period (days)</label>
+                <input id="notice" type="number" min="0" class="form-control" placeholder="e.g. 60">
+              </div>
+              <div class="col-md-12">
+                <label class="form-label" for="preferredLocation">Preferred location</label>
+                <input id="preferredLocation" class="form-control" placeholder="Kolkata / Bengaluru / Remote">
+              </div>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <h3>Skills <span class="required">*</span></h3>
+            <div class="inline-add">
+              <input id="skillInput" class="form-control" placeholder="Add a skill, e.g. Active Directory, AWS">
+              <button class="btn btn-soft" type="button" id="addSkill">Add</button>
+            </div>
+            <div id="skillList" class="chip-list"></div>
+            <div id="skillsError" class="field-error"></div>
+          </div>
+
+          <div class="form-section">
+            <h3>Previous organisations</h3>
+            <div class="inline-add">
+              <input id="previousInput" class="form-control" placeholder="Add previous organisation">
+              <button class="btn btn-soft" type="button" id="addPrevious">Add</button>
+            </div>
+            <div id="previousList" class="chip-list"></div>
+          </div>
+
+          <div class="form-section">
+            <h3>Education <span class="required">*</span></h3>
+            <div class="inline-add">
+              <input id="educationInput" class="form-control" placeholder="e.g. M.Tech - BITS Pilani">
+              <button class="btn btn-soft" type="button" id="addEducation">Add</button>
+            </div>
+            <div id="educationList" class="chip-list"></div>
+            <div id="educationError" class="field-error"></div>
+          </div>
+
+          <div class="form-section">
+            <h3>Certifications</h3>
+            <div class="inline-add">
+              <input id="certInput" class="form-control" placeholder="e.g. AZ-500 / AWS Certified Solutions Architect">
+              <button class="btn btn-soft" type="button" id="addCert">Add</button>
+            </div>
+            <div id="certList" class="chip-list"></div>
+          </div>
+
+          <div class="action-row mt-4">
+            <button class="btn btn-primary" type="submit" id="saveProfileBtn"><i class="bi bi-check2"></i> Save profile</button>
+            <span id="msg" class="small-muted"></span>
+          </div>
+        </form>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="/js/api.js"></script>
+<script>
+const state = { skills: [], previous: [], education: [], certs: [] };
+let currentUser = null;
+let isSavingProfile = false;
+
+function parseArray(value) {
+  if (Array.isArray(value)) return value;
+  if (!value) return [];
+  try { const parsed = JSON.parse(value); return Array.isArray(parsed) ? parsed : []; }
+  catch { return []; }
+}
+
+function fmtCurrency(val) {
+  if (val === null || val === undefined || val === '') return '—';
+  const n = Number(val);
+  return Number.isNaN(n) ? '—' : '₹' + n.toLocaleString('en-IN');
+}
+
+function updateSummary() {
+  const inputName = document.getElementById('fullName').value.trim();
+  const name = inputName || currentUser?.name || currentUser?.fullName || currentUser?.email?.split('@')[0] || 'Candidate';
+  const initials = name.split(/[\s._-]+/).slice(0, 2).map(s => s[0]?.toUpperCase() || '').join('') || 'HS';
+  const code = document.getElementById('countryCode').value.trim();
+  const phone = document.getElementById('phoneNumber').value.trim();
+  const phoneDisplay = [code, phone].filter(Boolean).join(' ') || '—';
+
+  document.getElementById('avatarInitials').textContent = initials;
+  document.getElementById('summaryName').textContent = name;
+  document.getElementById('summaryEmail').textContent = currentUser?.email || '—';
+  document.getElementById('summaryPhone').textContent = phoneDisplay;
+  document.getElementById('summaryHeadline').textContent = document.getElementById('headline').value.trim() || 'Add a professional headline';
+  document.getElementById('summaryOrg').textContent = document.getElementById('org').value.trim() || '—';
+  const exp = document.getElementById('exp').value;
+  document.getElementById('summaryExp').textContent = exp !== '' ? `${exp} yrs` : '—';
+  document.getElementById('summaryCurrentCtc').textContent = fmtCurrency(document.getElementById('currentCtc').value);
+  document.getElementById('summaryExpectedCtc').textContent = fmtCurrency(document.getElementById('salary').value);
+  const notice = document.getElementById('notice').value;
+  document.getElementById('summaryNotice').textContent = notice !== '' ? `${notice} days` : '—';
+
+  const skillsEl = document.getElementById('summarySkills');
+  skillsEl.innerHTML = state.skills.length
+    ? state.skills.map(s => `<span class="badge bg-light text-dark border">${escapeHtml(s)}</span>`).join('')
+    : '<span class="small text-muted">—</span>';
+}
+
+function renderAll() {
+  renderList('skills', 'skillList');
+  renderList('previous', 'previousList');
+  renderList('education', 'educationList');
+  renderList('certs', 'certList');
+  updateSummary();
+}
+
+['fullName', 'countryCode', 'phoneNumber', 'headline', 'org', 'exp', 'currentCtc', 'salary', 'notice'].forEach(id => {
+  document.getElementById(id).addEventListener('input', updateSummary);
+});
+
+function renderList(key, targetId) {
+  const target = document.getElementById(targetId);
+  target.innerHTML = state[key].map((item, index) => `
+    <span class="chip">
+      ${escapeHtml(item)}
+      <button type="button" aria-label="Remove" onclick="removeItem('${key}',${index})"><i class="bi bi-x"></i></button>
+    </span>
+  `).join('') || '<span class="small-muted">Nothing added yet.</span>';
+}
+
+function removeItem(key, index) { state[key].splice(index, 1); renderAll(); }
+
+function addItem(key, inputId) {
+  const input = document.getElementById(inputId);
+  const value = input.value.trim();
+  if (!value) return;
+  if (!state[key].some(existing => existing.toLowerCase() === value.toLowerCase())) {
+    state[key].push(value);
+  }
+  input.value = '';
+  renderAll();
+  input.focus();
+}
+
+document.getElementById('addSkill').addEventListener('click', () => addItem('skills', 'skillInput'));
+document.getElementById('addPrevious').addEventListener('click', () => addItem('previous', 'previousInput'));
+document.getElementById('addEducation').addEventListener('click', () => addItem('education', 'educationInput'));
+document.getElementById('addCert').addEventListener('click', () => addItem('certs', 'certInput'));
+
+[
+  ['skillInput', 'skills'],
+  ['previousInput', 'previous'],
+  ['educationInput', 'education'],
+  ['certInput', 'certs']
+].forEach(([inputId, key]) => {
+  document.getElementById(inputId).addEventListener('keydown', e => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      addItem(key, inputId);
+    }
+  });
+});
+
+async function loadProfile() {
+  currentUser = await requireUser();
+  if (!currentUser) return;
+  renderUserBadge(currentUser);
+  setupSidebarRoleLinks?.(currentUser);
+
+  const r = await api('/api/profile');
+  if (r.status === 403) {
+    document.getElementById('profileForm').innerHTML = '<div class="empty">Employee profile access is required.</div>';
+    return;
+  }
+  if (r.ok) {
+    const p = await r.json();
+    document.getElementById('fullName').value = p.name || p.fullName || currentUser.name || '';
+    document.getElementById('countryCode').value = p.countryCode || currentUser.countryCode || '';
+    document.getElementById('phoneNumber').value = p.phoneNumber || currentUser.phoneNumber || '';
+    document.getElementById('headline').value = p.headline || '';
+    document.getElementById('exp').value = p.totalExperienceYears ?? '';
+    document.getElementById('org').value = p.currentOrganisation || '';
+    document.getElementById('designation').value = p.currentDesignation || '';
+    document.getElementById('currentCtc').value = p.currentCtc ?? '';
+    document.getElementById('preferredLocation').value = p.preferredLocation || '';
+    document.getElementById('notice').value = p.noticePeriodDays ?? '';
+    document.getElementById('salary').value = p.expectedSalary ?? '';
+    state.skills = parseArray(p.skillsJson);
+    state.previous = parseArray(p.previousOrganisations);
+    state.education = parseArray(p.educationJson);
+    state.certs = parseArray(p.certificationsJson);
+    renderAll();
+  }
+  updateSummary();
+}
+
+function validateProfile() {
+  let valid = true;
+  const fields = [
+    ['headline', 'Professional headline is required.'],
+    ['exp', 'Total experience is required.'],
+    ['org', 'Current organisation is required.'],
+    ['designation', 'Current designation is required.']
+  ];
+  fields.forEach(([id, message]) => {
+    const input = document.getElementById(id);
+    const error = document.getElementById(id + 'Error');
+    const empty = !input.value.trim();
+    input.classList.toggle('is-invalid', empty);
+    if (error) { error.textContent = empty ? message : ''; error.style.display = empty ? 'block' : 'none'; }
+    if (empty) valid = false;
+  });
+  [['skills', 'skillsError', 'Add at least one skill.'], ['education', 'educationError', 'Add at least one education entry.']].forEach(([key, errorId, message]) => {
+    const error = document.getElementById(errorId);
+    const empty = state[key].length === 0;
+    if (error) { error.textContent = empty ? message : ''; error.style.display = empty ? 'block' : 'none'; }
+    if (empty) valid = false;
+  });
+  return valid;
+}
+
+document.getElementById('profileForm').onsubmit = async e => {
+  e.preventDefault();
+  if (isSavingProfile || !validateProfile()) return;
+
+  const msg = document.getElementById('msg');
+  const saveBtn = document.getElementById('saveProfileBtn');
+  const originalBtnHtml = saveBtn.innerHTML;
+
+  isSavingProfile = true;
+  saveBtn.disabled = true;
+  saveBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span> Saving…';
+  msg.textContent = '';
+
+  const payload = {
+    name: document.getElementById('fullName').value.trim() || null,
+    countryCode: document.getElementById('countryCode').value.trim() || null,
+    phoneNumber: document.getElementById('phoneNumber').value.trim() || null,
+    headline: document.getElementById('headline').value.trim(),
+    totalExperienceYears: document.getElementById('exp').value ? Number(document.getElementById('exp').value) : null,
+    currentOrganisation: document.getElementById('org').value.trim(),
+    currentDesignation: document.getElementById('designation').value.trim(),
+    currentCtc: document.getElementById('currentCtc').value ? Number(document.getElementById('currentCtc').value) : null,
+    preferredLocation: document.getElementById('preferredLocation').value.trim(),
+    noticePeriodDays: document.getElementById('notice').value ? Number(document.getElementById('notice').value) : null,
+    expectedSalary: document.getElementById('salary').value ? Number(document.getElementById('salary').value) : null,
+    skillsJson: JSON.stringify(state.skills),
+    previousOrganisations: JSON.stringify(state.previous),
+    educationJson: JSON.stringify(state.education),
+    certificationsJson: JSON.stringify(state.certs)
+  };
+
+  try {
+    const r = await api('/api/profile', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    if (r.ok) {
+      msg.textContent = 'Profile saved successfully.';
+      msg.style.color = 'var(--success)';
+      updateSummary();
+    } else {
+      const j = await r.json().catch(() => ({}));
+      msg.textContent = j.message || 'Unable to save profile.';
+      msg.style.color = 'var(--danger)';
+    }
+  } catch {
+    msg.textContent = 'Network error while saving profile.';
+    msg.style.color = 'var(--danger)';
+  } finally {
+    isSavingProfile = false;
+    saveBtn.disabled = false;
+    saveBtn.innerHTML = originalBtnHtml;
+  }
+};
+
+renderAll();
+loadProfile();
+</script>
+</body>
+</html>

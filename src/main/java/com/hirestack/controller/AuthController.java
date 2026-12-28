@@ -1,0 +1,253 @@
+// AuthController.java
+package com.hirestack.controller;
+
+import com.hirestack.dto.LoginRequest;
+import com.hirestack.dto.RegisterRequest;
+import com.hirestack.entity.User;
+import com.hirestack.repository.UserRepository;
+import com.hirestack.service.AuthService;
+import com.hirestack.service.AuditService;
+import com.hirestack.service.EmailService;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.DisabledException;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+import java.util.Map;
+
+@RestController
+@RequestMapping("/api/auth")
+public class AuthController {
+
+    private final AuthService auth;
+    private final AuthenticationManager manager;
+    private final AuditService audit;
+    private final UserRepository users;
+    private final EmailService email;
+
+    public AuthController(
+            AuthService auth,
+            AuthenticationManager manager,
+            AuditService audit,
+            UserRepository users,
+            EmailService email) {
+        this.auth = auth;
+        this.manager = manager;
+        this.audit = audit;
+        this.users = users;
+        this.email = email;
+    }
+
+    @PostMapping("/register")
+    public ResponseEntity<?> register(
+            @Valid @RequestBody RegisterRequest request) {
+
+        try {
+            User user = auth.register(request);
+
+            try {
+                email.notifyAccountCreated(user, "EMPLOYEE", false);
+            } catch (Exception ex) {
+                System.err.println("Account registered, but welcome email failed: " + ex.getMessage());
+            }
+
+            return ResponseEntity
+                    .status(HttpStatus.CREATED)
+                    .body(Map.of(
+                            "id", user.getId(),
+                            "email", user.getEmail(),
+                            "role", "EMPLOYEE"
+                    ));
+
+        } catch (IllegalArgumentException e) {
+
+            return ResponseEntity
+                    .badRequest()
+                    .body(Map.of("message", e.getMessage()));
+        }
+    }
+
+    @PostMapping("/login")
+    public ResponseEntity<?> login(
+            @RequestBody LoginRequest request,
+            HttpServletRequest httpRequest) {
+
+        try {
+            var authentication = manager.authenticate(
+                    new UsernamePasswordAuthenticationToken(
+                            request.email(),
+                            request.password()
+                    )
+            );
+
+            var context =
+                    SecurityContextHolder.createEmptyContext();
+
+            context.setAuthentication(authentication);
+
+            SecurityContextHolder.setContext(context);
+
+            users.findByEmail(
+                    request.email().trim().toLowerCase()
+            ).ifPresent(u ->
+                    audit.log(
+                            u.getId(),
+                            "LOGIN",
+                            "USER",
+                            u.getId(),
+                            "Successful login"
+                    )
+            );
+
+            httpRequest
+                    .getSession(true)
+                    .setAttribute(
+                            HttpSessionSecurityContextRepository
+                                    .SPRING_SECURITY_CONTEXT_KEY,
+                            context
+                    );
+
+            return ResponseEntity.ok(
+                    Map.of("authenticated", true)
+            );
+
+        } catch (AuthenticationException e) {
+
+            if (e instanceof DisabledException || e.getCause() instanceof DisabledException) {
+                return ResponseEntity
+                        .status(HttpStatus.FORBIDDEN)
+                        .body(
+                                Map.of(
+                                        "message",
+                                        "Your account is locked out. Please contact the administrator."
+                                )
+                        );
+            }
+
+            return ResponseEntity
+                    .status(HttpStatus.UNAUTHORIZED)
+                    .body(
+                            Map.of(
+                                    "message",
+                                    "Invalid email or password"
+                            )
+                    );
+        }
+    }
+
+    @PostMapping("/forgot-password")
+    public ResponseEntity<?> forgotPassword(
+            @RequestBody Map<String, String> request) {
+
+        String emailAddress = request.get("email");
+
+        if (emailAddress == null || emailAddress.isBlank()) {
+            return ResponseEntity
+                    .badRequest()
+                    .body(
+                            Map.of(
+                                    "message",
+                                    "Email is required"
+                            )
+                    );
+        }
+
+        auth.requestPasswordReset(emailAddress);
+
+        return ResponseEntity.ok(
+                Map.of(
+                        "message",
+                        "If an account exists for this email, a password reset link has been sent."
+                )
+        );
+    }
+
+    @PostMapping("/reset-password")
+    public ResponseEntity<?> resetPassword(
+            @RequestBody Map<String, String> request) {
+
+        String token = request.get("token");
+        String password = request.get("password");
+
+        try {
+            auth.resetPassword(
+                    token,
+                    password
+            );
+
+            return ResponseEntity.ok(
+                    Map.of(
+                            "message",
+                            "Password reset successfully."
+                    )
+            );
+
+        } catch (IllegalArgumentException e) {
+
+            return ResponseEntity
+                    .badRequest()
+                    .body(
+                            Map.of(
+                                    "message",
+                                    e.getMessage()
+                            )
+                    );
+        }
+    }
+
+    @GetMapping("/csrf")
+    public Object csrf(
+            org.springframework.security.web.csrf.CsrfToken token) {
+
+        return Map.of(
+                "token",
+                token.getToken()
+        );
+    }
+
+    @GetMapping("/me")
+    public ResponseEntity<?> me(
+            Authentication authentication) {
+
+        if (authentication == null
+                || !authentication.isAuthenticated()) {
+
+            return ResponseEntity
+                    .status(HttpStatus.UNAUTHORIZED)
+                    .body(
+                            Map.of(
+                                    "message",
+                                    "Not authenticated"
+                            )
+                    );
+        }
+
+        List<String> roles = authentication
+                .getAuthorities()
+                .stream()
+                .map(authority -> authority.getAuthority())
+                .filter(authority -> authority.startsWith("ROLE_"))
+                .map(authority -> authority.substring(5))
+                .toList();
+
+        return ResponseEntity.ok(
+                Map.of(
+                        "email", authentication.getName(),
+                        "roles", roles
+                )
+        );
+    }
+}

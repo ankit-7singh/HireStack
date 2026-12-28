@@ -1,0 +1,333 @@
+<!-- admin-jobs.html -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport"
+      content="width=device-width,initial-scale=1">
+
+<title>Jobs Management · HireStack</title>
+
+<link rel="stylesheet"
+      href="/webjars/bootstrap/5.3.3/css/bootstrap.min.css">
+
+<link rel="stylesheet"
+      href="/webjars/bootstrap-icons/1.11.3/font/bootstrap-icons.css">
+
+<link rel="stylesheet"
+      href="/css/theme.css">
+
+<style>
+  #editJobModal .modal-dialog {
+    max-height: calc(100vh - 2rem);
+  }
+  #editJobModal .modal-content {
+    max-height: calc(100vh - 2rem);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  #editJobModal .modal-body {
+    overflow-y: auto;
+    flex: 1 1 auto;
+  }
+  #editJobModal .modal-footer {
+    flex: 0 0 auto;
+    background: #ffffff;
+    border-top: 1px solid #e5e7eb;
+  }
+</style>
+</head>
+
+<body>
+
+<div class="app-shell">
+
+<aside class="sidebar">
+
+    <a class="brand" href="/">
+        <img src="/logo.png"
+             alt="HireStack"
+             class="brand-logo">
+    </a>
+
+    <nav id="adminNav"></nav>
+
+    <div class="sidebar-bottom">
+        <button type="button"
+                onclick="logout()">
+            <i class="bi bi-box-arrow-right"></i>
+            <span>Sign out</span>
+        </button>
+    </div>
+
+</aside>
+
+<main class="main">
+
+<div class="topbar">
+
+    <div>
+        <div class="eyebrow">
+            ADMINISTRATION
+        </div>
+
+        <h1>Jobs Management</h1>
+
+        <p class="muted mb-0">
+            View and manage recruitment job postings.
+        </p>
+    </div>
+
+    <div id="userBadge"
+         class="user-badge"></div>
+
+</div>
+
+
+<div class="panel">
+
+    <div class="panel-header">
+
+        <div>
+            <h2>All Jobs</h2>
+
+            <p>
+                Recruitment positions across HireStack.
+            </p>
+        </div>
+
+        <button class="btn btn-soft btn-sm"
+                onclick="loadAdminJobs()">
+
+            <i class="bi bi-arrow-clockwise"></i>
+            Refresh
+
+        </button>
+
+    </div>
+
+    <div id="adminJobs"></div>
+
+</div>
+
+</main>
+
+</div>
+
+<!-- EDIT JOB MODAL (ADMIN) -->
+<div class="modal fade" id="editJobModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <form id="editJobForm" class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Edit job posting</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="editJobId">
+        <div class="row g-3">
+          <div class="col-md-8">
+            <label class="form-label">Job title</label>
+            <input id="editTitle" class="form-control" required>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Status</label>
+            <select id="editStatus" class="form-select">
+              <option value="OPEN">OPEN</option>
+              <option value="DRAFT">DRAFT</option>
+              <option value="CLOSED">CLOSED</option>
+              <option value="ARCHIVED">ARCHIVED</option>
+            </select>
+          </div>
+          <div class="col-12">
+            <label class="form-label">Description</label>
+            <textarea id="editDescription" class="form-control" rows="4" required></textarea>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Department</label>
+            <input id="editDepartment" class="form-control">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Location</label>
+            <input id="editLocation" class="form-control">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Employment type</label>
+            <select id="editEmploymentType" class="form-select">
+              <option value="Full time">Full time</option>
+              <option value="Part time">Part time</option>
+              <option value="Contract">Contract</option>
+              <option value="Internship">Internship</option>
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Required skills (comma-separated)</label>
+            <input id="editRequiredSkills" class="form-control">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Preferred skills (comma-separated)</label>
+            <input id="editPreferredSkills" class="form-control">
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">Min experience</label>
+            <input id="editMinExp" type="number" min="0" step="0.1" class="form-control">
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">Max experience</label>
+            <input id="editMaxExp" type="number" min="0" step="0.1" class="form-control">
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">Salary min</label>
+            <input id="editSalaryMin" type="number" min="0" class="form-control">
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">Salary max</label>
+            <input id="editSalaryMax" type="number" min="0" class="form-control">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Application deadline</label>
+            <input id="editDeadline" type="date" class="form-control">
+          </div>
+        </div>
+        <div id="editJobMsg" class="mt-3 small"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="saveEditJobBtn">Save changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="/webjars/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
+<script src="/js/api.js"></script>
+<script src="/js/admin.js"></script>
+
+<script>
+let adminJobsCache = [];
+let editJobModal = null;
+
+function parseCsvSkills(jsonStr) {
+    if (!jsonStr) return '';
+    try {
+        const arr = JSON.parse(jsonStr);
+        return Array.isArray(arr) ? arr.join(', ') : String(jsonStr);
+    } catch {
+        return String(jsonStr);
+    }
+}
+
+function csvToJsonArray(value) {
+    return JSON.stringify(
+        String(value || '')
+            .split(',')
+            .map(x => x.trim())
+            .filter(Boolean)
+    );
+}
+
+function openEditAdminJob(jobId) {
+    const job = adminJobsCache.find(j => Number(j.id) === Number(jobId));
+    if (!job) return;
+
+    document.getElementById('editJobId').value = job.id;
+    document.getElementById('editTitle').value = job.title || '';
+    document.getElementById('editStatus').value = job.status || 'OPEN';
+    document.getElementById('editDescription').value = job.description || '';
+    document.getElementById('editDepartment').value = job.department || '';
+    document.getElementById('editLocation').value = job.location || '';
+    document.getElementById('editEmploymentType').value = job.employmentType || 'Full time';
+    document.getElementById('editRequiredSkills').value = parseCsvSkills(job.requiredSkillsJson);
+    document.getElementById('editPreferredSkills').value = parseCsvSkills(job.preferredSkillsJson);
+    document.getElementById('editMinExp').value = job.minExperienceYears ?? '';
+    document.getElementById('editMaxExp').value = job.maxExperienceYears ?? '';
+    document.getElementById('editSalaryMin').value = job.salaryMin ?? '';
+    document.getElementById('editSalaryMax').value = job.salaryMax ?? '';
+    document.getElementById('editDeadline').value = job.deadline || '';
+    document.getElementById('editJobMsg').textContent = '';
+
+    editJobModal = bootstrap.Modal.getOrCreateInstance(document.getElementById('editJobModal'));
+    editJobModal.show();
+}
+
+document.getElementById('editJobForm').onsubmit = async e => {
+    e.preventDefault();
+    const jobId = document.getElementById('editJobId').value;
+    const btn = document.getElementById('saveEditJobBtn');
+    const msg = document.getElementById('editJobMsg');
+    btn.disabled = true;
+
+    const payload = {
+        title: document.getElementById('editTitle').value.trim(),
+        description: document.getElementById('editDescription').value.trim(),
+        department: document.getElementById('editDepartment').value.trim(),
+        location: document.getElementById('editLocation').value.trim(),
+        employmentType: document.getElementById('editEmploymentType').value,
+        requiredSkillsJson: csvToJsonArray(document.getElementById('editRequiredSkills').value),
+        preferredSkillsJson: csvToJsonArray(document.getElementById('editPreferredSkills').value),
+        minExperienceYears: document.getElementById('editMinExp').value ? Number(document.getElementById('editMinExp').value) : null,
+        maxExperienceYears: document.getElementById('editMaxExp').value ? Number(document.getElementById('editMaxExp').value) : null,
+        salaryMin: document.getElementById('editSalaryMin').value ? Number(document.getElementById('editSalaryMin').value) : null,
+        salaryMax: document.getElementById('editSalaryMax').value ? Number(document.getElementById('editSalaryMax').value) : null,
+        deadline: document.getElementById('editDeadline').value || null,
+        status: document.getElementById('editStatus').value
+    };
+
+    try {
+        const r = await api('/api/admin/jobs/' + Number(jobId), {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        if (r.ok) {
+            showToast('Job updated.', 'success');
+            editJobModal?.hide();
+            await initAdminJobs();
+        } else {
+            const j = await r.json().catch(() => ({}));
+            msg.textContent = j.message || 'Unable to update job.';
+            msg.className = 'mt-3 small text-danger';
+        }
+    } finally {
+        btn.disabled = false;
+    }
+};
+
+async function initAdminJobs() {
+    const user = await requireAdmin();
+    if (!user) return;
+
+    document.getElementById('adminNav').innerHTML = adminNav('jobs');
+
+    const r = await api('/api/admin/jobs');
+    if (r.ok) {
+        adminJobsCache = await r.json();
+    }
+
+    await loadAdminJobs();
+
+    // Inject Edit buttons into rendered rows if admin.js doesn't already render them
+    const container = document.getElementById('adminJobs');
+    if (container && adminJobsCache.length && !container.querySelector('[data-edit-job]')) {
+        container.innerHTML = adminJobsCache.map(j => `
+            <div class="list-row">
+                <div class="list-row-main">
+                    <strong>${escapeHtml(j.title)}</strong>
+                    <small>${escapeHtml(j.status)} · ${escapeHtml(j.location || 'Location not specified')} · ${escapeHtml(j.employmentType || 'Not specified')}</small>
+                </div>
+                <div class="action-row">
+                    <span class="badge-status ${statusClass(j.status)}">${escapeHtml(j.status)}</span>
+                    <button type="button" class="btn btn-sm btn-outline-primary" data-edit-job="${Number(j.id)}" onclick="openEditAdminJob(${Number(j.id)})">
+                        <i class="bi bi-pencil"></i> Edit
+                    </button>
+                </div>
+            </div>
+        `).join('');
+    }
+}
+
+initAdminJobs();
+</script>
+
+</body>
+</html>

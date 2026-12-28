@@ -1,0 +1,329 @@
+<!--admin-users.html-->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport"
+      content="width=device-width,initial-scale=1">
+
+<title>Users Management · HireStack</title>
+
+<link rel="stylesheet"
+      href="/webjars/bootstrap/5.3.3/css/bootstrap.min.css">
+
+<link rel="stylesheet"
+      href="/webjars/bootstrap-icons/1.11.3/font/bootstrap-icons.css">
+
+<link rel="stylesheet"
+      href="/css/theme.css">
+</head>
+
+<body>
+
+<div class="app-shell">
+
+<aside class="sidebar">
+
+    <a class="brand" href="/">
+        <img src="/logo.png"
+             alt="HireStack"
+             class="brand-logo">
+    </a>
+
+    <nav id="adminNav"></nav>
+
+    <div class="sidebar-bottom">
+        <button type="button"
+                onclick="logout()">
+            <i class="bi bi-box-arrow-right"></i>
+            <span>Sign out</span>
+        </button>
+    </div>
+
+</aside>
+
+<main class="main">
+
+<div class="topbar">
+
+    <div>
+        <div class="eyebrow">
+            ADMINISTRATION
+        </div>
+
+        <h1>Users Management</h1>
+
+        <p class="muted mb-0">
+            Create and manage HireStack user accounts.
+        </p>
+    </div>
+
+    <div id="userBadge"
+         class="user-badge"></div>
+
+</div>
+
+
+<div class="panel mb-4">
+
+    <div class="panel-header">
+
+        <div>
+            <h2>Create account</h2>
+
+            <p>
+                Create Employee, Recruiter or Admin accounts.
+            </p>
+        </div>
+
+    </div>
+
+    <form id="adminUserForm">
+
+        <div class="row g-3">
+
+            <div class="col-md-4">
+                <label class="form-label">
+                    Name
+                </label>
+
+                <input id="adminName"
+                       class="form-control"
+                       required>
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label">
+                    Email
+                </label>
+
+                <input id="adminEmail"
+                       type="email"
+                       class="form-control"
+                       required>
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label">
+                    Temporary password
+                </label>
+
+                <input id="adminPassword"
+                       type="password"
+                       minlength="8"
+                       class="form-control"
+                       required>
+            </div>
+
+            <div class="col-md-3">
+                <label class="form-label">
+                    Country code
+                </label>
+
+                <select id="adminCountryCode"
+                        class="form-select">
+
+                    <option value="+91">
+                        India +91
+                    </option>
+
+                    <option value="+1">
+                        United States +1
+                    </option>
+
+                    <option value="+44">
+                        United Kingdom +44
+                    </option>
+
+                    <option value="+61">
+                        Australia +61
+                    </option>
+
+                </select>
+            </div>
+
+            <div class="col-md-3">
+                <label class="form-label">
+                    Phone
+                </label>
+
+                <input id="adminPhone"
+                       class="form-control"
+                       required>
+            </div>
+
+            <div class="col-md-3">
+                <label class="form-label">
+                    Role
+                </label>
+
+                <select id="adminRole"
+                        class="form-select">
+
+                    <option value="RECRUITER">
+                        RECRUITER
+                    </option>
+
+                    <option value="EMPLOYEE">
+                        EMPLOYEE
+                    </option>
+
+                    <option value="ADMIN">
+                        ADMIN
+                    </option>
+
+                </select>
+            </div>
+
+        </div>
+
+        <div class="action-row mt-4">
+
+            <button class="btn btn-primary"
+                    type="submit">
+
+                <i class="bi bi-person-plus"></i>
+                Create account
+
+            </button>
+
+            <span id="adminMsg"
+                  class="small-muted"></span>
+
+        </div>
+
+    </form>
+
+</div>
+
+
+<div class="panel">
+
+    <div class="panel-header">
+
+        <div>
+            <h2>Users</h2>
+
+            <p>
+                Manage account status, roles and deletion.
+            </p>
+        </div>
+
+        <button class="btn btn-soft btn-sm"
+                onclick="loadAdminUsers()">
+
+            <i class="bi bi-arrow-clockwise"></i>
+            Refresh
+
+        </button>
+
+    </div>
+
+    <div id="users"></div>
+
+</div>
+
+</main>
+
+</div>
+
+<div class="modal fade" id="candidateProfileModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div>
+          <h5 class="modal-title" id="cpName">User Profile</h5>
+          <div class="small text-muted" id="cpSubtitle"></div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body" id="cpBody">Loading…</div>
+    </div>
+  </div>
+</div>
+
+<script src="/webjars/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
+<script src="/js/api.js"></script>
+<script src="/js/admin.js"></script>
+
+<script>
+function parseProfileArray(value) {
+    if (Array.isArray(value)) return value;
+    if (!value) return [];
+    try {
+        const parsed = JSON.parse(value);
+        return Array.isArray(parsed) ? parsed : [];
+    } catch {
+        return [];
+    }
+}
+
+async function openAdminUserProfile(userId) {
+    const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('candidateProfileModal'));
+    document.getElementById('cpName').textContent = 'User Profile';
+    document.getElementById('cpSubtitle').textContent = '';
+    document.getElementById('cpBody').innerHTML = '<div class="small text-muted">Loading profile…</div>';
+    modal.show();
+
+    const r = await api('/api/admin/users/' + userId + '/profile');
+    if (!r.ok) {
+        document.getElementById('cpBody').innerHTML = '<div class="text-danger">Unable to load user profile.</div>';
+        return;
+    }
+
+    const p = await r.json();
+    const skills = parseProfileArray(p.skillsJson);
+    const prevOrgs = parseProfileArray(p.previousOrganisations);
+    const edu = parseProfileArray(p.educationJson);
+    const certs = parseProfileArray(p.certificationsJson);
+    const fmtMoney = v => (v == null ? 'Not specified' : '₹' + Number(v).toLocaleString('en-IN'));
+
+    document.getElementById('cpName').textContent = p.name || 'User';
+    document.getElementById('cpSubtitle').textContent = `${p.headline || 'No headline'} · ${p.email || ''}`;
+    document.getElementById('cpBody').innerHTML = `
+        <div class="row g-3 mb-3">
+            <div class="col-md-6"><strong>Phone:</strong> ${escapeHtml((p.countryCode || '') + ' ' + (p.phoneNumber || '—'))}</div>
+            <div class="col-md-6"><strong>Status:</strong> ${escapeHtml(p.status || '—')}</div>
+            <div class="col-md-6"><strong>Experience:</strong> ${p.totalExperienceYears ?? '—'} yrs</div>
+            <div class="col-md-6"><strong>Preferred Location:</strong> ${escapeHtml(p.preferredLocation || '—')}</div>
+            <div class="col-md-6"><strong>Current Organisation:</strong> ${escapeHtml(p.currentOrganisation || '—')}</div>
+            <div class="col-md-6"><strong>Current Designation:</strong> ${escapeHtml(p.currentDesignation || '—')}</div>
+            <div class="col-md-4"><strong>Current CTC:</strong> ${fmtMoney(p.currentCtc)}</div>
+            <div class="col-md-4"><strong>Expected CTC:</strong> ${fmtMoney(p.expectedSalary)}</div>
+            <div class="col-md-4"><strong>Notice Period:</strong> ${p.noticePeriodDays != null ? p.noticePeriodDays + ' days' : '—'}</div>
+        </div>
+        <hr>
+        <div class="mb-3"><strong>Skills:</strong> ${skills.length ? skills.map(s => `<span class="badge bg-light text-dark border me-1">${escapeHtml(s)}</span>`).join('') : 'None'}</div>
+        <div class="mb-3"><strong>Previous Organisations:</strong> ${prevOrgs.length ? escapeHtml(prevOrgs.join(', ')) : 'None'}</div>
+        <div class="mb-3"><strong>Education:</strong> ${edu.length ? escapeHtml(edu.join(' · ')) : 'None'}</div>
+        <div><strong>Certifications:</strong> ${certs.length ? escapeHtml(certs.join(' · ')) : 'None'}</div>
+    `;
+}
+
+async function initAdminUsers() {
+
+    const user =
+        await requireAdmin();
+
+    if (!user) return;
+
+    document.getElementById(
+        'adminNav'
+    ).innerHTML =
+        adminNav('users');
+
+    document.getElementById(
+        'adminUserForm'
+    ).addEventListener(
+        'submit',
+        createAdminUser
+    );
+
+    await loadAdminUsers();
+}
+
+initAdminUsers();
+</script>
+
+</body>
+</html>

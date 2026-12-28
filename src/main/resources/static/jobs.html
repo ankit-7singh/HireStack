@@ -1,0 +1,380 @@
+<!-- Jobs -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jobs · HireStack</title>
+<link rel="stylesheet" href="/webjars/bootstrap/5.3.3/css/bootstrap.min.css">
+<link rel="stylesheet" href="/webjars/bootstrap-icons/1.11.3/font/bootstrap-icons.css">
+<link rel="stylesheet" href="/css/theme.css">
+<style>
+  .hs-apply-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.45);
+    backdrop-filter: blur(2px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 2000;
+  }
+  .hs-apply-overlay.d-none { display: none !important; }
+  .hs-apply-overlay-card {
+    background: #fff;
+    border-radius: 14px;
+    padding: 22px 26px;
+    box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    max-width: 380px;
+  }
+</style>
+</head>
+<body>
+<div class="app-shell">
+<aside class="sidebar">
+  <a class="brand" href="/">
+    <img src="/logo.png" alt="HireStack" class="brand-logo"></a>
+  <nav>
+      <a class="" href="/dashboard.html"><i class="bi bi-grid"></i><span>Dashboard</span></a>
+      <a class="" href="/profile.html" data-role-link="EMPLOYEE">
+    <i class="bi bi-person"></i>
+    <span>Profile</span>
+</a>
+
+<a class="" href="/cv.html" data-role-link="EMPLOYEE">
+    <i class="bi bi-file-earmark-pdf"></i>
+    <span>CV</span>
+</a>
+      <a class="active" href="/jobs.html"><i class="bi bi-briefcase"></i><span>Jobs</span></a>
+      <a class="" href="/recruiter.html" data-role-link="RECRUITER"><i class="bi bi-person-workspace"></i><span>Recruiter</span></a>
+      <a class="" href="/admin.html" data-role-link="ADMIN"><i class="bi bi-shield-lock"></i><span>Admin</span></a>
+
+    </nav>
+  <div class="sidebar-bottom"><button type="button" onclick="logout()"><i class="bi bi-box-arrow-right"></i><span>Sign out</span></button></div>
+</aside>
+<main class="main">
+
+<div class="topbar">
+  <div><div class="eyebrow">OPPORTUNITIES</div><h1>Open positions</h1><p class="muted mb-0">Explore roles and submit applications using your latest CV.</p></div>
+  <div id="userBadge" class="user-badge"></div>
+</div>
+
+<div id="jobs" class="job-grid"></div>
+
+<div class="section-head">
+  <div><h2>My applications</h2><p>Track your submitted applications and ATS screening status.</p></div>
+</div>
+<div id="applications"></div>
+</main>
+</div>
+
+<!-- Full-screen submit loader -->
+<div id="applyOverlay" class="hs-apply-overlay d-none" aria-live="polite" aria-busy="true">
+  <div class="hs-apply-overlay-card">
+    <div class="spinner-border text-primary flex-shrink-0" role="status" aria-hidden="true"></div>
+    <div>
+      <div class="fw-semibold text-dark">Submitting application…</div>
+      <div class="small text-muted">Screening your CV and updating status. Please don't refresh or click again.</div>
+    </div>
+  </div>
+</div>
+
+<script src="/js/api.js"></script>
+
+<script>
+let isApplying = false;
+
+async function loadJobs() {
+    const user = await requireUser();
+    if (!user) return;
+    renderUserBadge(user);
+    setupSidebarRoleLinks(user);
+
+    const jobsR = await api('/api/jobs');
+    const jobsEl = document.getElementById('jobs');
+
+    if (!jobsR.ok) {
+        jobsEl.innerHTML = '<div class="empty">Unable to load open jobs.</div>';
+        return;
+    }
+
+    const jobs = await jobsR.json();
+
+    jobsEl.innerHTML = jobs.map(j => {
+        const required = parseSkills(j.requiredSkillsJson);
+        return `
+        <article class="job-card">
+          <div class="job-card-top">
+            <div class="job-logo">${escapeHtml((j.title || 'J').charAt(0).toUpperCase())}</div>
+            <span class="badge-status success">${escapeHtml(j.status || 'OPEN')}</span>
+          </div>
+          <div class="job-main mt-3">
+            <div class="job-meta">${escapeHtml(j.department || 'General')} · ${escapeHtml(j.location || 'Location not specified')}</div>
+            <h3>${escapeHtml(j.title)}</h3>
+            <p>${escapeHtml((j.description || '').slice(0, 220))}${(j.description || '').length > 220 ? '…' : ''}</p>
+            ${required.length ? `<div class="ats-reasons">${required.slice(0,6).map(x => `<span>${escapeHtml(x)}</span>`).join('')}</div>` : ''}
+          </div>
+          <div class="job-bottom">
+            <span><i class="bi bi-briefcase"></i> ${escapeHtml(j.employmentType || 'Not specified')}</span>
+            ${j.deadline ? `<span><i class="bi bi-calendar3"></i> ${escapeHtml(j.deadline)}</span>` : ''}
+            ${j.minExperienceYears != null ? `<span><i class="bi bi-person-workspace"></i> ${escapeHtml(j.minExperienceYears)}+ yrs</span>` : ''}
+          </div>
+          <div class="job-actions">
+            <button type="button" class="btn btn-primary btn-sm js-apply-btn" data-job-id="${Number(j.id)}" onclick="applyJob(${Number(j.id)}, this)">
+              <i class="bi bi-send"></i> Apply
+            </button>
+          </div>
+        </article>`;
+    }).join('') || '<div class="empty"><i class="bi bi-briefcase"></i>No open jobs right now.</div>';
+
+    loadApplications();
+}
+
+function setApplyLoading(loading, activeBtn) {
+    const overlay = document.getElementById('applyOverlay');
+    const buttons = document.querySelectorAll('.js-apply-btn');
+
+    if (loading) {
+        overlay.classList.remove('d-none');
+        buttons.forEach(btn => {
+            btn.disabled = true;
+            if (btn === activeBtn) {
+                btn.dataset.originalHtml = btn.innerHTML;
+                btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span> Applying…';
+            }
+        });
+    } else {
+        overlay.classList.add('d-none');
+        buttons.forEach(btn => {
+            btn.disabled = false;
+            if (btn.dataset.originalHtml) {
+                btn.innerHTML = btn.dataset.originalHtml;
+                delete btn.dataset.originalHtml;
+            }
+        });
+    }
+}
+
+function parseSkills(value) {
+    if (Array.isArray(value)) return value;
+    if (!value) return [];
+    try {
+        const x = JSON.parse(value);
+        return Array.isArray(x) ? x : [];
+    } catch { return []; }
+}
+
+function buildTrainingSearchUrl(platform, title, rawUrl) {
+    const p = String(platform || '').toLowerCase();
+    const encodedTitle = encodeURIComponent(title || 'Tutorial');
+    if (p.includes('youtube')) {
+        return `https://www.youtube.com/results?search_query=${encodedTitle}`;
+    }
+    if (p.includes('microsoft') || p.includes('learn')) {
+        return `https://learn.microsoft.com/en-us/search/?terms=${encodedTitle}`;
+    }
+    if (p.includes('linkedin')) {
+        return `https://www.linkedin.com/learning/search?keywords=${encodedTitle}`;
+    }
+    if (rawUrl && rawUrl.startsWith('https://') && !rawUrl.includes('example.com')) {
+        return rawUrl;
+    }
+    return `https://www.google.com/search?q=${encodeURIComponent((title || 'Tutorial') + ' official documentation')}`;
+}
+
+function formatEligibleDate(dateValue) {
+    if (!dateValue) return null;
+    const dt = new Date(dateValue);
+    if (Number.isNaN(dt.getTime())) return String(dateValue);
+    return dt.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+}
+
+function renderRecommendationsBlock(a) {
+    if (a.status !== 'REJECTED') return '';
+
+    const eligibleDate = formatEligibleDate(a.cooldownUntil);
+    const rejections = a.rejectionCount || 0;
+
+    let eligibilityHtml = '';
+    if (a.inCooldown && eligibleDate) {
+        eligibilityHtml = `
+            <div class="alert alert-warning py-2 px-3 small mb-3">
+                <i class="bi bi-calendar-x me-1"></i>
+                <strong>Next Eligible Re-Apply Date:</strong> ${escapeHtml(eligibleDate)}
+                ${rejections ? `<span class="ms-2 text-muted">(${rejections} rejection${rejections > 1 ? 's' : ''})</span>` : ''}
+            </div>`;
+    } else if (eligibleDate) {
+        eligibilityHtml = `
+            <div class="alert alert-success py-2 px-3 small mb-3">
+                <i class="bi bi-check-circle me-1"></i>
+                <strong>Re-Apply Status:</strong> Eligible to re-apply now (cooldown ended ${escapeHtml(eligibleDate)})
+            </div>`;
+    } else {
+        eligibilityHtml = `
+            <div class="alert alert-success py-2 px-3 small mb-3">
+                <i class="bi bi-check-circle me-1"></i>
+                <strong>Re-Apply Status:</strong> Eligible to re-apply
+            </div>`;
+    }
+
+    const feedbackHtml = a.aiFeedback
+        ? `<div class="mb-2">
+               <strong class="d-block small mb-1">Feedback</strong>
+               <div class="p-2 bg-light border rounded small" style="white-space:pre-line;">${escapeHtml(a.aiFeedback)}</div>
+           </div>`
+        : '';
+
+    const roadmapHtml = a.roadmapText
+        ? `<div class="mb-2">
+               <strong class="d-block small mb-1">Recommended Learning Roadmap</strong>
+               <div class="p-2 bg-light border rounded small" style="white-space:pre-line;">${escapeHtml(a.roadmapText)}</div>
+           </div>`
+        : '';
+
+    const trainingLinks = parseSkills(a.youtubeLinksJson);
+    const trainingHtml = trainingLinks.length
+        ? `<div class="mb-2">
+               <strong class="d-block small mb-1">Recommended Training</strong>
+               <ul class="list-unstyled mb-0 small">
+                   ${trainingLinks.map(item => {
+                       if (!item || typeof item !== 'object') return '';
+                       const platform = item.platform || 'Training';
+                       const title = item.title || 'Tutorial';
+                       const safeUrl = buildTrainingSearchUrl(platform, title, item.url || '');
+                       return `<li class="mb-1">
+                           <span class="badge bg-primary-subtle text-primary me-1">${escapeHtml(platform)}</span>
+                           <a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer" class="text-decoration-none">${escapeHtml(title)}</a>
+                       </li>`;
+                   }).join('')}
+               </ul>
+           </div>`
+        : '';
+
+    const certifications = parseSkills(a.certificationsJson);
+    const certsHtml = certifications.length
+        ? `<div>
+               <strong class="d-block small mb-1">Recommended Certifications</strong>
+               <div class="d-flex flex-wrap gap-1">
+                   ${certifications.map(cert => {
+                       const label = typeof cert === 'string' ? cert : (cert?.title || cert?.name || '');
+                       return label ? `<span class="badge bg-light text-dark border">${escapeHtml(label)}</span>` : '';
+                   }).join('')}
+               </div>
+           </div>`
+        : '';
+
+    return `
+        <div class="mt-3 pt-3 border-top">
+            ${eligibilityHtml}
+            ${feedbackHtml}
+            ${roadmapHtml}
+            ${trainingHtml}
+            ${certsHtml}
+        </div>`;
+}
+
+async function applyJob(id, btnEl) {
+    if (isApplying) return;
+    isApplying = true;
+    setApplyLoading(true, btnEl);
+
+    try {
+        const cvsR = await api('/api/cvs');
+        if (cvsR.status === 403) {
+            showToast('Employee access is required.', 'error');
+            return;
+        }
+        const cvs = cvsR.ok ? await cvsR.json() : [];
+
+        if (!cvs.length) {
+            if (confirm('Upload a CV before applying. Open CV management now?')) location.href = '/cv.html';
+            return;
+        }
+
+        const r = await api('/api/applications/job/' + id, {
+            method: 'POST',
+            headers: {'Content-Type':'application/json'},
+            body: JSON.stringify({cvId: cvs[0].id, coverLetter: '', availableFrom: null})
+        });
+
+        if (r.ok) {
+            showToast('Application submitted successfully.', 'success');
+            await loadApplications();
+        } else {
+            const j = await r.json().catch(() => ({}));
+            showToast(j.message || 'Unable to submit application.', 'error');
+        }
+    } catch {
+        showToast('Network error while submitting application.', 'error');
+    } finally {
+        isApplying = false;
+        setApplyLoading(false, btnEl);
+    }
+}
+
+async function loadApplications() {
+    const el = document.getElementById('applications');
+    const r = await api('/api/applications/mine');
+
+    if (r.status === 403) {
+        el.innerHTML = '<div class="empty">Employee access is required.</div>';
+        return;
+    }
+    if (!r.ok) {
+        el.innerHTML = '<div class="empty">Unable to load applications.</div>';
+        return;
+    }
+
+    const items = await r.json();
+
+    if (!items.length) {
+        el.innerHTML = '<div class="empty"><i class="bi bi-send"></i>No applications yet.<br><span class="small-muted">Apply to an open position above to start your recruitment journey.</span></div>';
+        return;
+    }
+
+    el.innerHTML = items.map(a => {
+        const matched = parseSkills(a.atsMatchedSkills);
+        const missing = parseSkills(a.atsMissingSkills);
+        return `
+        <div class="app-card">
+          <div class="app-card-header">
+            <div>
+              <h3>${escapeHtml(a.jobTitle || ('Job #' + a.jobId))}</h3>
+              <p>Applied ${a.appliedAt ? new Date(a.appliedAt).toLocaleString() : ''}</p>
+            </div>
+            <div class="text-end">
+              <div class="ats-score">${a.atsScore != null ? escapeHtml(a.atsScore) + '%' : '—'}</div>
+              <span class="badge-status ${statusClass(a.status)}">${escapeHtml(a.status)}</span>
+            </div>
+          </div>
+          ${a.interviews && a.interviews.length ? `<div class="notice mt-3"><div><i class="bi bi-calendar-check"></i><div><strong>Interview scheduled</strong><p>${a.interviews.map(i => `${new Date(i.scheduledAt).toLocaleString()} · ${escapeHtml(i.mode || 'Interview')} · ${escapeHtml(i.locationOrLink || '')}`).join('<br>')}</p></div></div></div>` : ''}${matched.length || missing.length ? `<div class="ats-reasons">
+             ${matched.slice(0,8).map(x => `<span><i class="bi bi-check2"></i> ${escapeHtml(x)}</span>`).join('')}
+             ${missing.slice(0,6).map(x => `<span><i class="bi bi-dash"></i> ${escapeHtml(x)}</span>`).join('')}
+          </div>` : ''}
+          ${renderRecommendationsBlock(a)}
+          ${['APPLIED','ATS_SCREENING','UNDER_REVIEW','SHORTLISTED','INTERVIEW'].includes(a.status) ? `<div class="action-row mt-3"><button class="btn btn-sm btn-outline-danger" onclick="withdrawApplication(${Number(a.id)})">Withdraw</button></div>` : ''}
+        </div>`;
+    }).join('');
+}
+
+async function withdrawApplication(id) {
+    if (!confirm('Withdraw this application?')) return;
+
+    const r = await api('/api/applications/' + id + '/withdraw', {method:'POST'});
+    if (r.ok) {
+        showToast('Application withdrawn.', 'success');
+        loadApplications();
+    } else {
+        const j = await r.json().catch(() => ({}));
+        showToast(j.message || 'Unable to withdraw application.', 'error');
+    }
+}
+
+loadJobs();
+
+</script>
+
+</body>
+</html>

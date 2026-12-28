@@ -1,0 +1,121 @@
+<!--admin-application.html-->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport"
+      content="width=device-width,initial-scale=1">
+
+<title>Application Management · HireStack</title>
+
+<link rel="stylesheet"
+      href="/webjars/bootstrap/5.3.3/css/bootstrap.min.css">
+
+<link rel="stylesheet"
+      href="/webjars/bootstrap-icons/1.11.3/font/bootstrap-icons.css">
+
+<link rel="stylesheet"
+      href="/css/theme.css">
+</head>
+
+<body>
+
+<div class="app-shell">
+
+<aside class="sidebar">
+
+    <a class="brand" href="/">
+        <img src="/logo.png"
+             alt="HireStack"
+             class="brand-logo">
+    </a>
+
+    <nav id="adminNav"></nav>
+
+    <div class="sidebar-bottom">
+        <button type="button"
+                onclick="logout()">
+            <i class="bi bi-box-arrow-right"></i>
+            <span>Sign out</span>
+        </button>
+    </div>
+
+</aside>
+
+<main class="main">
+
+<div class="topbar">
+
+    <div>
+        <div class="eyebrow">
+            ADMINISTRATION
+        </div>
+
+        <h1>Application Management</h1>
+
+        <p class="muted mb-0">
+            Review candidates, ATS results, CVs and recruitment status.
+        </p>
+    </div>
+
+    <div id="userBadge"
+         class="user-badge"></div>
+
+</div>
+
+
+<div class="panel">
+
+    <div class="panel-header">
+
+        <div>
+            <h2>Applications</h2>
+
+            <p>
+                All candidate applications submitted through HireStack.
+            </p>
+        </div>
+
+        <button class="btn btn-soft btn-sm"
+                onclick="loadAdminApplications()">
+
+            <i class="bi bi-arrow-clockwise"></i>
+            Refresh
+
+        </button>
+
+    </div>
+
+    <div id="adminApplications"></div>
+
+</div>
+
+</main>
+
+</div>
+
+<script src="/webjars/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
+<script src="/js/api.js"></script>
+<script src="/js/admin.js"></script>
+
+<script>
+async function initAdminApplications() {
+
+    const user =
+        await requireAdmin();
+
+    if (!user) return;
+
+    document.getElementById(
+        'adminNav'
+    ).innerHTML =
+        adminNav('applications');
+
+    await loadAdminApplications();
+}
+
+initAdminApplications();
+</script>
+
+</body>
+</html>

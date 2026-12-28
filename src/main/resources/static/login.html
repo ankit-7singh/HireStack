@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+
+  <title>Sign in · HireStack</title>
+
+  <link rel="stylesheet"
+        href="/webjars/bootstrap/5.3.3/css/bootstrap.min.css">
+
+  <link rel="stylesheet"
+        href="/webjars/bootstrap-icons/1.11.3/font/bootstrap-icons.css">
+
+  <link rel="stylesheet"
+        href="/css/theme.css">
+</head>
+
+<body class="auth-page">
+
+  <div class="auth-shell">
+
+    <!-- LEFT SIDE -->
+    <div class="auth-side">
+
+      <a class="brand" href="/">
+        <img src="/logo.png"
+             alt="HireStack"
+             class="brand-logo">
+      </a>
+
+      <div>
+
+        <span class="eyebrow">
+          WELCOME BACK
+        </span>
+
+        <h1>
+          Your next opportunity starts here.
+        </h1>
+
+        <p>
+          Access your applications, saved roles and recruitment
+          workspace from one secure account.
+        </p>
+
+      </div>
+
+      <div class="quote">
+        <i class="bi bi-stars"></i>
+        <span>
+          Simple for candidates. Focused for hiring teams.
+        </span>
+      </div>
+
+    </div>
+
+
+    <!-- LOGIN CARD -->
+    <div class="auth-card">
+
+      <a class="mobile-brand" href="/">
+        HireStack
+      </a>
+
+      <h2>
+        Sign in
+      </h2>
+
+      <p class="muted">
+        Use your HireStack account to continue.
+      </p>
+
+
+      <form id="loginForm" novalidate>
+
+        <!-- EMAIL -->
+        <label for="email">
+          Email
+        </label>
+
+        <input
+            id="email"
+            type="email"
+            autocomplete="email"
+            required
+            placeholder="you@example.com">
+
+
+        <!-- PASSWORD -->
+        <label for="password">
+          Password
+        </label>
+
+        <div class="password-wrap">
+
+          <input
+              id="password"
+              type="password"
+              autocomplete="current-password"
+              required
+              placeholder="••••••••">
+
+          <button
+              type="button"
+              id="toggle"
+              aria-label="Show password">
+
+            <i class="bi bi-eye"></i>
+
+          </button>
+
+        </div>
+
+
+        <!-- FORGOT PASSWORD -->
+        <div class="text-end mt-2">
+
+          <a href="/forgot-password.html">
+            Forgot password?
+          </a>
+
+        </div>
+
+
+        <!-- SIGN IN -->
+        <button
+            class="btn btn-primary w-100 mt-3"
+            type="submit">
+
+          Sign in
+
+          <i class="bi bi-arrow-right"></i>
+
+        </button>
+
+
+        <!-- LOGIN MESSAGE -->
+        <div
+            id="msg"
+            class="form-msg">
+        </div>
+
+      </form>
+
+
+      <!-- REGISTER -->
+      <p class="switch">
+
+        New to HireStack?
+
+        <a href="/register.html">
+          Create an account
+        </a>
+
+      </p>
+
+    </div>
+
+  </div>
+
+
+  <script src="/js/auth.js"></script>
+
+</body>
+</html>
