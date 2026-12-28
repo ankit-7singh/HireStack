@@ -42,7 +42,7 @@ function adminNav(active) {
 function adminSidebar(active) {
     return `
     <aside class="sidebar">
-        <a class="brand" href="/">
+        <a class="brand" href="/dashboard.html">
             <img src="/logo.png"
                  alt="HireStack"
                  class="brand-logo">

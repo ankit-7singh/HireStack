@@ -138,6 +138,11 @@ document.addEventListener('DOMContentLoaded', async () => {
             return;
         }
 
+        if (['/', '/index.html', '/login.html'].includes(window.location.pathname)) {
+            window.location.replace('/dashboard.html');
+            return;
+        }
+
         const user = await response.json();
 
         renderUserBadge(user);

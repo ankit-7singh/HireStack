@@ -131,7 +131,7 @@ public class SecurityConfig {
                 })
                 .invalidateHttpSession(true)
                 .clearAuthentication(true)
-                .deleteCookies("JSESSIONID", "XSRF-TOKEN")
+                .deleteCookies("JSESSIONID", "SESSION", "XSRF-TOKEN")
             );
 
         return http.build();
