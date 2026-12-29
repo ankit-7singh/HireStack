@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Create Job · HireStack</title>
+  <link rel="stylesheet" href="/webjars/bootstrap/5.3.3/css/bootstrap.min.css">
+  <link rel="stylesheet" href="/webjars/bootstrap-icons/1.11.3/font/bootstrap-icons.css">
+  <link rel="stylesheet" href="/css/theme.css">
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar">
+    <a class="brand" href="/dashboard.html"><img src="/logo.png" alt="HireStack" class="brand-logo"></a>
+    <nav>
+      <a href="/dashboard.html"><i class="bi bi-grid"></i><span>Dashboard</span></a>
+      <a href="/profile.html" data-role-link="EMPLOYEE"><i class="bi bi-person"></i><span>Profile</span></a>
+      <a href="/cv.html" data-role-link="EMPLOYEE"><i class="bi bi-file-earmark-pdf"></i><span>CV</span></a>
+      <a href="/jobs.html"><i class="bi bi-briefcase"></i><span>Jobs</span></a>
+      <a href="/applications.html" data-role-link="EMPLOYEE"><i class="bi bi-send-check"></i><span>My Applications</span></a>
+      <a href="/recruiter.html" data-role-link="RECRUITER"><i class="bi bi-briefcase"></i><span>My Jobs</span></a>
+      <a class="active" href="/create-job.html" data-role-link="RECRUITER"><i class="bi bi-plus-circle"></i><span>Create Job</span></a>
+      <a href="/recruiter-applications.html" data-role-link="RECRUITER"><i class="bi bi-people"></i><span>Applications</span></a>
+      <a href="/admin.html" data-role-link="ADMIN"><i class="bi bi-shield-lock"></i><span>Admin</span></a>
+    </nav>
+    <div class="sidebar-bottom"><button type="button" onclick="logout()"><i class="bi bi-box-arrow-right"></i><span>Sign out</span></button></div>
+  </aside>
+  <main class="main">
+    <div class="topbar">
+      <div><div class="eyebrow">RECRUITER WORKSPACE</div><h1>Create job</h1><p class="muted mb-0">Publish a role with skills, experience, and compensation details.</p></div>
+      <div id="userBadge" class="user-badge"></div>
+    </div>
+    <div id="accessMessage" class="hidden"></div>
+    <section class="panel">
+      <form id="jobForm">
+        <div class="row g-3">
+          <div class="col-md-8"><label for="title" class="form-label">Job title</label><input id="title" class="form-control" required placeholder="e.g. Java Backend Developer"></div>
+          <div class="col-md-4"><label for="status" class="form-label">Status</label><select id="status" class="form-select"><option value="OPEN" selected>Open</option><option value="DRAFT">Draft</option></select></div>
+          <div class="col-12"><label for="description" class="form-label">Description</label><textarea id="description" class="form-control" required rows="4" placeholder="Describe the role, responsibilities and requirements."></textarea></div>
+          <div class="col-md-4"><label for="department" class="form-label">Department</label><input id="department" class="form-control" placeholder="Engineering"></div>
+          <div class="col-md-4"><label for="location" class="form-label">Location</label><input id="location" class="form-control" placeholder="Kolkata / Remote"></div>
+          <div class="col-md-4"><label for="employmentType" class="form-label">Employment type</label><select id="employmentType" class="form-select"><option>Full time</option><option>Part time</option><option>Contract</option><option>Internship</option></select></div>
+          <div class="col-md-4"><label for="requiredSkills" class="form-label">Required skills</label><input id="requiredSkills" class="form-control" placeholder="Java, Spring Boot, MySQL"></div>
+          <div class="col-md-4"><label for="preferredSkills" class="form-label">Preferred skills</label><input id="preferredSkills" class="form-control" placeholder="Docker, Azure"></div>
+          <div class="col-md-2"><label for="minExp" class="form-label">Min experience</label><input id="minExp" type="number" min="0" step="0.1" class="form-control"></div>
+          <div class="col-md-2"><label for="maxExp" class="form-label">Max experience</label><input id="maxExp" type="number" min="0" step="0.1" class="form-control"></div>
+          <div class="col-md-4"><label for="salaryMin" class="form-label">Salary min</label><input id="salaryMin" type="number" min="0" class="form-control"></div>
+          <div class="col-md-4"><label for="salaryMax" class="form-label">Salary max</label><input id="salaryMax" type="number" min="0" class="form-control"></div>
+          <div class="col-md-4"><label for="deadline" class="form-label">Application deadline</label><input id="deadline" type="date" class="form-control"></div>
+        </div>
+        <div class="action-row mt-4">
+          <button class="btn btn-primary" type="submit" id="createJobBtn"><i class="bi bi-plus-lg"></i> Create job</button>
+          <a class="btn btn-outline-secondary" href="/recruiter.html">Cancel</a>
+          <span id="jobMsg" class="small-muted"></span>
+        </div>
+      </form>
+    </section>
+  </main>
+</div>
+<script src="/js/api.js"></script>
+<script>
+function csvToJsonArray(value) {
+  return JSON.stringify(String(value || '').split(',').map(item => item.trim()).filter(Boolean));
+}
+
+async function init() {
+  const user = await requireUser();
+  if (!user) return;
+  renderUserBadge(user);
+  setupSidebarRoleLinks(user);
+  if (!(user.roles || []).some(role => role === 'RECRUITER' || role === 'ADMIN')) {
+    document.getElementById('jobForm').remove();
+    const access = document.getElementById('accessMessage');
+    access.className = 'empty mb-4';
+    access.textContent = 'Recruiter access is required.';
+  }
+}
+
+document.getElementById('jobForm').addEventListener('submit', async event => {
+  event.preventDefault();
+  const button = document.getElementById('createJobBtn');
+  const message = document.getElementById('jobMsg');
+  button.disabled = true;
+  message.textContent = 'Creating job…';
+  const payload = {
+    title: document.getElementById('title').value.trim(),
+    description: document.getElementById('description').value.trim(),
+    department: document.getElementById('department').value.trim(),
+    location: document.getElementById('location').value.trim(),
+    employmentType: document.getElementById('employmentType').value,
+    requiredSkillsJson: csvToJsonArray(document.getElementById('requiredSkills').value),
+    preferredSkillsJson: csvToJsonArray(document.getElementById('preferredSkills').value),
+    minExperienceYears: document.getElementById('minExp').value ? Number(document.getElementById('minExp').value) : null,
+    maxExperienceYears: document.getElementById('maxExp').value ? Number(document.getElementById('maxExp').value) : null,
+    salaryMin: document.getElementById('salaryMin').value ? Number(document.getElementById('salaryMin').value) : null,
+    salaryMax: document.getElementById('salaryMax').value ? Number(document.getElementById('salaryMax').value) : null,
+    deadline: document.getElementById('deadline').value || null,
+    status: document.getElementById('status').value
+  };
+  try {
+    const response = await api('/api/jobs', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)});
+    if (response.ok) {
+      message.className = 'small text-success';
+      message.textContent = 'Job created successfully.';
+      document.getElementById('jobForm').reset();
+    } else {
+      const result = await response.json().catch(() => ({}));
+      message.className = 'small text-danger';
+      message.textContent = result.message || 'Unable to create job.';
+    }
+  } catch {
+    message.className = 'small text-danger';
+    message.textContent = 'Network error while creating job.';
+  } finally {
+    button.disabled = false;
+  }
+});
+
+init();
+</script>
+</body>
+</html>

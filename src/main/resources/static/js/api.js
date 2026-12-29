@@ -138,8 +138,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             return;
         }
 
-        if (['/', '/index.html', '/login.html'].includes(window.location.pathname)) {
-            window.location.replace('/dashboard.html');
+        if (window.location.pathname === '/login.html') {
+            window.location.replace('/');
             return;
         }
 

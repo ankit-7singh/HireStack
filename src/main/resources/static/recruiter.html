@@ -52,6 +52,7 @@
         <a class="" href="/jobs.html"><i class="bi bi-briefcase"></i><span>Jobs</span></a>
         <a class="" href="/applications.html" data-role-link="EMPLOYEE"><i class="bi bi-send-check"></i><span>My Applications</span></a>
         <a class="active" href="/recruiter.html" data-role-link="RECRUITER"><i class="bi bi-briefcase"></i><span>My Jobs</span></a>
+        <a href="/create-job.html" data-role-link="RECRUITER"><i class="bi bi-plus-circle"></i><span>Create Job</span></a>
         <a href="/recruiter-applications.html" data-role-link="RECRUITER"><i class="bi bi-people"></i><span>Applications</span></a>
         <a class="" href="/admin.html" data-role-link="ADMIN"><i class="bi bi-shield-lock"></i><span>Admin</span></a>
       </nav>
@@ -70,110 +71,12 @@
         <div>
           <div class="eyebrow">RECRUITER WORKSPACE</div>
           <h1>My jobs</h1>
-          <p class="muted mb-0">
-            Create and manage roles owned by your recruiter account.
-          </p>
+          <p class="muted mb-0">View and manage roles owned by your recruiter account.</p>
         </div>
         <div id="userBadge" class="user-badge"></div>
       </div>
 
       <div id="accessMessage" class="hidden"></div>
-
-      <!-- CREATE JOB -->
-      <div class="panel mb-4">
-        <div class="panel-header">
-          <div>
-            <h2>Create a job</h2>
-            <p>Publish a role with required skills and experience criteria.</p>
-          </div>
-        </div>
-
-        <form id="jobForm">
-          <div class="row g-3">
-            <div class="col-md-8">
-              <label class="form-label">Job title</label>
-              <input id="title" class="form-control" required placeholder="e.g. Java Backend Developer">
-            </div>
-
-            <div class="col-md-4">
-              <label class="form-label">Status</label>
-              <select id="status" class="form-select">
-                <option value="OPEN" selected>Open</option>
-                <option value="DRAFT">Draft</option>
-              </select>
-            </div>
-
-            <div class="col-12">
-              <label class="form-label">Description</label>
-              <textarea id="description" class="form-control" required
-                placeholder="Describe the role, responsibilities and requirements."></textarea>
-            </div>
-
-            <div class="col-md-4">
-              <label class="form-label">Department</label>
-              <input id="department" class="form-control" placeholder="Engineering">
-            </div>
-
-            <div class="col-md-4">
-              <label class="form-label">Location</label>
-              <input id="location" class="form-control" placeholder="Kolkata / Remote">
-            </div>
-
-            <div class="col-md-4">
-              <label class="form-label">Employment type</label>
-              <select id="employmentType" class="form-select">
-                <option value="Full time">Full time</option>
-                <option value="Part time">Part time</option>
-                <option value="Contract">Contract</option>
-                <option value="Internship">Internship</option>
-              </select>
-            </div>
-
-            <div class="col-md-4">
-              <label class="form-label">Required skills</label>
-              <input id="requiredSkills" class="form-control" placeholder="Java, Spring Boot, MySQL">
-            </div>
-
-            <div class="col-md-4">
-              <label class="form-label">Preferred skills</label>
-              <input id="preferredSkills" class="form-control" placeholder="Docker, Azure">
-            </div>
-
-            <div class="col-md-2">
-              <label class="form-label">Min experience</label>
-              <input id="minExp" type="number" min="0" step="0.1" class="form-control">
-            </div>
-
-            <div class="col-md-2">
-              <label class="form-label">Max experience</label>
-              <input id="maxExp" type="number" min="0" step="0.1" class="form-control">
-            </div>
-
-            <div class="col-md-4">
-              <label class="form-label">Salary min</label>
-              <input id="salaryMin" type="number" min="0" class="form-control">
-            </div>
-
-            <div class="col-md-4">
-              <label class="form-label">Salary max</label>
-              <input id="salaryMax" type="number" min="0" class="form-control">
-            </div>
-
-            <div class="col-md-4">
-              <label class="form-label">Application deadline</label>
-              <input id="deadline" type="date" class="form-control">
-            </div>
-          </div>
-
-          <div class="action-row mt-4">
-            <button class="btn btn-primary" type="submit" id="createJobBtn">
-              <i class="bi bi-plus-lg"></i>
-              Create job
-            </button>
-            <span id="jobMsg" class="small-muted"></span>
-          </div>
-        </form>
-      </div>
 
       <!-- MY JOBS -->
       <div class="panel">
@@ -392,7 +295,6 @@
       isAdminUser = (user.roles || []).includes('ADMIN');
 
       if (!(user.roles || []).includes('RECRUITER') && !isAdminUser) {
-        document.getElementById('jobForm').remove();
         document.getElementById('accessMessage').className = 'empty mb-4';
         document.getElementById('accessMessage').textContent = 'Recruiter access is required.';
         document.getElementById('jobs').innerHTML = '';
@@ -436,7 +338,7 @@
               : ''}
           </div>
         </div>
-      `).join('') || '<div class="empty"><i class="bi bi-briefcase"></i>No jobs yet. Create your first role above.</div>';
+      `).join('') || '<div class="empty"><i class="bi bi-briefcase"></i>No jobs yet. <a href="/create-job.html">Create your first job</a>.</div>';
     }
 
     function openEditJob(jobId) {
@@ -513,43 +415,6 @@
         msg.className = 'mt-3 small text-danger';
       } finally {
         btn.disabled = false;
-      }
-    };
-
-    document.getElementById('jobForm').onsubmit = async e => {
-      e.preventDefault();
-      const payload = {
-        title: document.getElementById('title').value.trim(),
-        description: document.getElementById('description').value.trim(),
-        department: document.getElementById('department').value.trim(),
-        location: document.getElementById('location').value.trim(),
-        employmentType: document.getElementById('employmentType').value,
-        requiredSkillsJson: csvToJsonArray(document.getElementById('requiredSkills').value),
-        preferredSkillsJson: csvToJsonArray(document.getElementById('preferredSkills').value),
-        minExperienceYears: document.getElementById('minExp').value ? Number(document.getElementById('minExp').value) : null,
-        maxExperienceYears: document.getElementById('maxExp').value ? Number(document.getElementById('maxExp').value) : null,
-        salaryMin: document.getElementById('salaryMin').value ? Number(document.getElementById('salaryMin').value) : null,
-        salaryMax: document.getElementById('salaryMax').value ? Number(document.getElementById('salaryMax').value) : null,
-        deadline: document.getElementById('deadline').value || null,
-        status: document.getElementById('status').value
-      };
-
-      const r = await api('/api/jobs', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-
-      const msg = document.getElementById('jobMsg');
-      if (r.ok) {
-        msg.textContent = 'Job created successfully.';
-        msg.style.color = 'var(--success)';
-        document.getElementById('jobForm').reset();
-        await loadJobs();
-      } else {
-        const j = await r.json().catch(() => ({}));
-        msg.textContent = j.message || 'Unable to create job.';
-        msg.style.color = 'var(--danger)';
       }
     };
 

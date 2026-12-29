@@ -86,6 +86,7 @@ public class SecurityConfig {
                 // ---------------------------------------------
                 .requestMatchers(
                     "/recruiter.html",
+                    "/create-job.html",
                     "/recruiter-applications.html",
                     "/api/jobs/mine"
                 ).hasAnyRole("RECRUITER", "ADMIN")
