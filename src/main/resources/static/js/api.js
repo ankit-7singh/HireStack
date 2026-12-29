@@ -55,18 +55,29 @@ async function api(url, options = {}) {
 
 
 async function requireUser() {
-    const response = await api('/api/auth/me');
+    try {
+        const response = await api('/api/auth/me');
 
-    if (response.status === 401 || response.status === 403) {
-        window.location.href = '/login.html';
+        if (response.status === 401) {
+            window.location.href = '/login.html';
+            return null;
+        }
+
+        if (response.status === 403) {
+            showToast('Your account does not have access to this page.', 'error');
+            return null;
+        }
+
+        if (!response.ok) {
+            showToast(`HireStack is temporarily unavailable (HTTP ${response.status}). Please try again.`, 'error');
+            return null;
+        }
+
+        return await response.json();
+    } catch (error) {
+        showToast('Could not reach HireStack. Check your connection and try again.', 'error');
         return null;
     }
-
-    if (!response.ok) {
-        throw new Error('Unable to load current user.');
-    }
-
-    return await response.json();
 }
 
 
@@ -131,6 +142,10 @@ async function logout() {
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
+    if (window.location.pathname !== '/login.html') {
+        return;
+    }
+
     try {
         const response = await api('/api/auth/me');
 

@@ -7,6 +7,7 @@ import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configuration.WebSecurityCustomizer;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
@@ -16,6 +17,18 @@ import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 @Configuration
 @EnableMethodSecurity
 public class SecurityConfig {
+
+    @Bean
+    public WebSecurityCustomizer publicStaticResources() {
+        return web -> web.ignoring().requestMatchers(
+                "/css/**",
+                "/js/**",
+                "/webjars/**",
+                "/favicon.ico",
+                "/logo.png",
+                "/images/**"
+        );
+    }
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http)
@@ -48,13 +61,7 @@ public class SecurityConfig {
                     "/login.html",
                     "/register.html",
                     "/forgot-password.html",
-                    "/reset-password.html",
-                    "/css/**",
-                    "/js/**",
-                    "/webjars/**",
-                    "/favicon.ico",
-                    "/logo.png",
-                    "/images/**"
+                    "/reset-password.html"
                 ).permitAll()
 
                 // ---------------------------------------------
@@ -69,9 +76,10 @@ public class SecurityConfig {
                 ).permitAll()
 
                 .requestMatchers(
-                    "/api/auth/me",
                     "/api/auth/logout"
                 ).authenticated()
+
+                .requestMatchers("/api/auth/me").permitAll()
 
                 // ---------------------------------------------
                 // ADMIN ONLY

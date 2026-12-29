@@ -64,13 +64,21 @@ async function loadCvs() {
     renderUserBadge(user);
 
     document.getElementById('list').innerHTML = '<div class="empty">Loading CV versions…</div>';
-    const r = await api('/api/cvs');
+    let r;
+    try {
+        r = await api('/api/cvs');
+    } catch {
+        document.getElementById('list').innerHTML = '<div class="empty">Could not reach HireStack. Check your connection and try again.</div>';
+        return;
+    }
     if (r.status === 403) {
         document.getElementById('list').innerHTML = '<div class="empty">Employee access is required.</div>';
         return;
     }
     if (!r.ok) {
-        document.getElementById('list').innerHTML = '<div class="empty">Unable to load CVs.</div>';
+        document.getElementById('list').innerHTML = r.status >= 500
+            ? '<div class="empty">HireStack is temporarily unavailable. Please try again shortly.</div>'
+            : '<div class="empty">Unable to load CVs.</div>';
         return;
     }
 
@@ -94,19 +102,26 @@ async function loadCvs() {
 async function deleteCv(id, button) {
     if (!confirm('Delete this CV? CVs used by active applications cannot be deleted.')) return;
     button.disabled = true;
-    const r = await api('/api/cvs/' + encodeURIComponent(id), {method:'DELETE'});
-    if (r.ok) {
-        showToast('CV deleted.', 'success');
-        await loadCvs();
-        return;
+    try {
+        const r = await api('/api/cvs/' + encodeURIComponent(id), {method:'DELETE'});
+        if (r.ok) {
+            showToast('CV deleted.', 'success');
+            await loadCvs();
+            return;
+        }
+        const body = await r.json().catch(() => ({}));
+        showToast(r.status >= 500 ? 'HireStack is temporarily unavailable. Please try again shortly.' : body.message || 'Unable to delete CV.', 'error');
+    } catch {
+        showToast('Network error while deleting the CV. Please try again.', 'error');
+    } finally {
+        button.disabled = false;
     }
-    const body = await r.json().catch(() => ({}));
-    showToast(body.message || 'Unable to delete CV.', 'error');
-    button.disabled = false;
 }
 
 document.getElementById('cvForm').onsubmit = async e => {
     e.preventDefault();
+    const submitButton = e.currentTarget.querySelector('[type="submit"]');
+    if (submitButton.disabled) return;
 
     const file = document.getElementById('file').files[0];
     const msg = document.getElementById('msg');
@@ -131,18 +146,31 @@ document.getElementById('cvForm').onsubmit = async e => {
 
     const fd = new FormData();
     fd.append('file', file);
+    submitButton.disabled = true;
+    submitButton.dataset.originalHtml = submitButton.innerHTML;
+    submitButton.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span> Uploading…';
+    try {
+        const r = await api('/api/cvs', {method:'POST', body:fd});
 
-    const r = await api('/api/cvs', {method:'POST', body:fd});
-
-    if (r.ok) {
-        msg.textContent = 'CV uploaded successfully.';
-        msg.style.color = 'var(--success)';
-        document.getElementById('file').value = '';
-        await loadCvs();
-    } else {
-        const j = await r.json().catch(() => ({}));
-        msg.textContent = j.message || 'Upload failed.';
+        if (r.ok) {
+            msg.textContent = 'CV uploaded successfully.';
+            msg.style.color = 'var(--success)';
+            document.getElementById('file').value = '';
+            await loadCvs();
+        } else {
+            const j = await r.json().catch(() => ({}));
+            msg.textContent = r.status >= 500
+                ? 'HireStack is temporarily unavailable. Please try uploading again shortly.'
+                : j.message || 'Upload failed.';
+            msg.style.color = 'var(--danger)';
+        }
+    } catch {
+        msg.textContent = 'Network error while uploading the CV. Check your connection and try again.';
         msg.style.color = 'var(--danger)';
+    } finally {
+        submitButton.disabled = false;
+        submitButton.innerHTML = submitButton.dataset.originalHtml || '<i class="bi bi-upload"></i> Upload new version';
+        delete submitButton.dataset.originalHtml;
     }
 };
 

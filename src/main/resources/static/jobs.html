@@ -93,12 +93,21 @@ async function loadJobs() {
 
     const jobsEl = document.getElementById('jobs');
     jobsEl.innerHTML = '<div class="empty">Loading open jobs…</div>';
-    const [jobsR, eligibilityR] = await Promise.all([
-        api('/api/jobs'),
-        api('/api/applications/mine/eligibility')
-    ]);
+    let jobsR;
+    let eligibilityR;
+    try {
+        [jobsR, eligibilityR] = await Promise.all([
+            api('/api/jobs'),
+            api('/api/applications/mine/eligibility')
+        ]);
+    } catch {
+        jobsEl.innerHTML = '<div class="empty">Could not reach HireStack. Check your connection and try again.</div>';
+        return;
+    }
     if (!jobsR.ok) {
-        jobsEl.innerHTML = '<div class="empty">Unable to load open jobs.</div>';
+        jobsEl.innerHTML = jobsR.status >= 500
+            ? '<div class="empty">HireStack is temporarily unavailable. Please try again shortly.</div>'
+            : '<div class="empty">Unable to load open jobs.</div>';
         return;
     }
 

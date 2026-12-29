@@ -63,6 +63,7 @@
 <script>
 let jobs = [];
 let interviewModal;
+let isSchedulingInterview = false;
 
 async function init() {
     const user = await requireUser();
@@ -113,7 +114,7 @@ function renderApplication(application) {
       <div class="action-row mt-3">
         ${application.cvId != null ? `<a class="btn btn-sm btn-outline-primary" target="_blank" rel="noopener noreferrer" href="/api/applications/${Number(application.id)}/cv"><i class="bi bi-file-earmark-pdf"></i> View CV</a>` : '<span class="small-muted">CV removed by candidate</span>'}
         <select id="status-${Number(application.id)}" class="form-select form-select-sm" style="max-width:190px">${['UNDER_REVIEW','SHORTLISTED','INTERVIEW','SELECTED','REJECTED'].map(status => `<option value="${status}" ${status === application.status ? 'selected' : ''}>${status}</option>`).join('')}</select>
-        <button class="btn btn-sm btn-primary" onclick="updateStatus(${Number(application.id)})">Update status</button>
+        <button class="btn btn-sm btn-primary" onclick="updateStatus(${Number(application.id)}, this)">Update status</button>
         ${['SHORTLISTED','INTERVIEW'].includes(application.status) ? `<button class="btn btn-sm btn-success" onclick="openInterview(${Number(application.id)})"><i class="bi bi-calendar-event"></i> Schedule interview</button>` : ''}
       </div>
     </article>`;
@@ -125,18 +126,26 @@ function parseArray(value) {
     catch { return []; }
 }
 
-async function updateStatus(id) {
+async function updateStatus(id, button) {
+    if (!button || button.disabled) return;
+    button.disabled = true;
     const status = document.getElementById('status-' + id).value;
-    const response = await api('/api/applications/' + id + '/status', {
-        method:'POST', headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({status, note:'Updated from recruiter applications'})
-    });
-    if (response.ok) {
-        showToast('Application status updated.', 'success');
-        await loadApplications();
-    } else {
-        const result = await response.json().catch(() => ({}));
-        showToast(result.message || 'Unable to update application.', 'error');
+    try {
+        const response = await api('/api/applications/' + id + '/status', {
+            method:'POST', headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({status, note:'Updated from recruiter applications'})
+        });
+        if (response.ok) {
+            showToast('Application status updated.', 'success');
+            await loadApplications();
+        } else {
+            const result = await response.json().catch(() => ({}));
+            showToast(response.status >= 500 ? 'HireStack is temporarily unavailable. Please try again shortly.' : result.message || 'Unable to update application.', 'error');
+        }
+    } catch {
+        showToast('Network error while updating the application. Please try again.', 'error');
+    } finally {
+        button.disabled = false;
     }
 }
 
@@ -155,6 +164,7 @@ function openInterview(id) {
 }
 
 async function scheduleInterview() {
+    if (isSchedulingInterview) return;
     const date = document.getElementById('interviewDate').value;
     const time = document.getElementById('interviewTime').value;
     const mode = document.getElementById('interviewMode').value;
@@ -164,20 +174,35 @@ async function scheduleInterview() {
     if (new Date(scheduledAt) <= new Date()) { message.className = 'small mt-3 text-danger'; message.textContent = 'Choose a future time.'; return; }
     const meetingLink = document.getElementById('meetingLink').value.trim();
     if (mode === 'ONLINE' && !meetingLink) { message.className = 'small mt-3 text-danger'; message.textContent = 'Meeting link is required for online interviews.'; return; }
-    const response = await api('/api/interviews', {
-        method:'POST', headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({applicationId:Number(document.getElementById('interviewApplicationId').value), scheduledAt, mode,
-            interviewerName:document.getElementById('interviewerName').value.trim(), meetingLink,
-            location:document.getElementById('interviewLocation').value.trim(), notes:document.getElementById('interviewNotes').value.trim()})
-    });
-    if (response.ok) {
-        showToast('Interview scheduled and candidate notified.', 'success');
-        interviewModal.hide();
-        await loadApplications();
-    } else {
-        const result = await response.json().catch(() => ({}));
+    const button = document.querySelector('#interviewModal .modal-footer .btn-primary');
+    isSchedulingInterview = true;
+    button.disabled = true;
+    button.dataset.originalHtml = button.innerHTML;
+    button.textContent = 'Scheduling…';
+    try {
+        const response = await api('/api/interviews', {
+            method:'POST', headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({applicationId:Number(document.getElementById('interviewApplicationId').value), scheduledAt, mode,
+                interviewerName:document.getElementById('interviewerName').value.trim(), meetingLink,
+                location:document.getElementById('interviewLocation').value.trim(), notes:document.getElementById('interviewNotes').value.trim()})
+        });
+        if (response.ok) {
+            showToast('Interview scheduled and candidate notified.', 'success');
+            interviewModal.hide();
+            await loadApplications();
+        } else {
+            const result = await response.json().catch(() => ({}));
+            message.className = 'small mt-3 text-danger';
+            message.textContent = response.status >= 500 ? 'HireStack is temporarily unavailable. Please try again shortly.' : result.message || 'Unable to schedule interview.';
+        }
+    } catch {
         message.className = 'small mt-3 text-danger';
-        message.textContent = result.message || 'Unable to schedule interview.';
+        message.textContent = 'Network error while scheduling the interview. Please try again.';
+    } finally {
+        isSchedulingInterview = false;
+        button.disabled = false;
+        button.innerHTML = button.dataset.originalHtml || '<i class="bi bi-calendar-check"></i> Schedule & notify';
+        delete button.dataset.originalHtml;
     }
 }
 

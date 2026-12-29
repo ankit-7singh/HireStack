@@ -285,9 +285,12 @@ document.getElementById('editJobForm').onsubmit = async e => {
             await initAdminJobs();
         } else {
             const j = await r.json().catch(() => ({}));
-            msg.textContent = j.message || 'Unable to update job.';
+            msg.textContent = r.status >= 500 ? 'HireStack is temporarily unavailable. Please try again shortly.' : j.message || 'Unable to update job.';
             msg.className = 'mt-3 small text-danger';
         }
+    } catch {
+        msg.textContent = 'Network error while updating the job. Please try again.';
+        msg.className = 'mt-3 small text-danger';
     } finally {
         btn.disabled = false;
     }

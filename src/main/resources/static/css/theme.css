@@ -240,6 +240,7 @@ label.form-label{font-size:13px;font-weight:650;margin-bottom:7px}
   .detail-grid{grid-template-columns:1fr 1fr}
 }
 @media(max-width:600px){
+  .landing{background:radial-gradient(circle at 85% 78%,rgba(91,119,168,.16) 0,transparent 36%),linear-gradient(135deg,#101827 0,#17233a 55%,#1b2b49 100%)}
   .home-contact{padding:76px 18px}
   .home-contact-row{grid-template-columns:1fr;gap:28px}
   .home-contact-form{padding:18px}

@@ -24,35 +24,42 @@ if (loginForm) {
 
     loginForm.addEventListener('submit', async e => {
         e.preventDefault();
-
-        await ensure();
+        const submitButton = loginForm.querySelector('[type="submit"]');
+        if (submitButton.disabled) return;
+        submitButton.disabled = true;
 
         const msg = document.getElementById('msg');
         const emailInput = document.getElementById('email');
+        msg.textContent = '';
+        try {
+            await ensure();
+            const r = await fetch('/api/auth/login', {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-XSRF-TOKEN': csrf()
+                },
+                body: JSON.stringify({
+                    email: emailInput.value.trim(),
+                    password: passwordInput.value
+                })
+            });
 
-        const r = await fetch('/api/auth/login', {
-            method: 'POST',
-            credentials: 'same-origin',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-XSRF-TOKEN': csrf()
-            },
-            body: JSON.stringify({
-                email: emailInput.value.trim(),
-                password: passwordInput.value
-            })
-        });
+            if (r.ok) {
+                location.href = '/dashboard.html';
+                return;
+            }
 
-        if (r.ok) {
-            location.href = '/dashboard.html';
-            return;
+            const response = await r.json().catch(() => ({}));
+            msg.textContent = r.status >= 500
+                ? 'HireStack is temporarily unavailable. Please try again shortly.'
+                : response.message || 'Unable to sign in.';
+        } catch {
+            msg.textContent = 'Could not reach HireStack. Check your connection and try again.';
+        } finally {
+            submitButton.disabled = false;
         }
-
-        const response = await r.json().catch(() => ({
-            message: 'Unable to sign in'
-        }));
-
-        msg.textContent = response.message || 'Unable to sign in.';
     });
 }
 
@@ -71,34 +78,45 @@ if (reg) {
             return;
         }
 
-        await ensure();
+        const submitButton = reg.querySelector('[type="submit"]');
+        if (submitButton.disabled) return;
+        submitButton.disabled = true;
+        msg.textContent = '';
+        try {
+            await ensure();
+            const r = await fetch('/api/auth/register', {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-XSRF-TOKEN': csrf()
+                },
+                body: JSON.stringify({
+                    name: document.getElementById('name').value.trim(),
+                    email: document.getElementById('email').value.trim(),
+                    password: passwordInput.value,
+                    country: document.getElementById('country').value.trim(),
+                    countryCode: document.getElementById('countryCode').value,
+                    phoneNumber: document.getElementById('phone').value.trim()
+                })
+            });
 
-        const r = await fetch('/api/auth/register', {
-            method: 'POST',
-            credentials: 'same-origin',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-XSRF-TOKEN': csrf()
-            },
-            body: JSON.stringify({
-                name: document.getElementById('name').value.trim(),
-                email: document.getElementById('email').value.trim(),
-                password: passwordInput.value,
-                country: document.getElementById('country').value.trim(),
-                countryCode: document.getElementById('countryCode').value,
-                phoneNumber: document.getElementById('phone').value.trim()
-            })
-        });
-
-        const j = await r.json().catch(() => ({}));
-
-        if (r.ok) {
-            msg.className = 'form-msg success';
-            msg.textContent = 'Account created. Redirecting to sign in...';
-            setTimeout(() => location.href = '/login.html', 700);
-        } else {
+            const j = await r.json().catch(() => ({}));
+            if (r.ok) {
+                msg.className = 'form-msg success';
+                msg.textContent = 'Account created. Redirecting to sign in...';
+                setTimeout(() => location.href = '/login.html', 700);
+            } else {
+                msg.className = 'form-msg';
+                msg.textContent = r.status >= 500
+                    ? 'HireStack is temporarily unavailable. Please try again shortly.'
+                    : j.message || 'Registration failed.';
+            }
+        } catch {
             msg.className = 'form-msg';
-            msg.textContent = j.message || 'Registration failed.';
+            msg.textContent = 'Could not reach HireStack. Check your connection and try again.';
+        } finally {
+            submitButton.disabled = false;
         }
     });
 }
