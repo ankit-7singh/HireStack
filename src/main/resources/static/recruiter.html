@@ -50,7 +50,9 @@
         <a class="" href="/profile.html" data-role-link="EMPLOYEE"><i class="bi bi-person"></i><span>Profile</span></a>
         <a class="" href="/cv.html" data-role-link="EMPLOYEE"><i class="bi bi-file-earmark-pdf"></i><span>CV</span></a>
         <a class="" href="/jobs.html"><i class="bi bi-briefcase"></i><span>Jobs</span></a>
-        <a class="active" href="/recruiter.html" data-role-link="RECRUITER"><i class="bi bi-person-workspace"></i><span>Recruiter</span></a>
+        <a class="" href="/applications.html" data-role-link="EMPLOYEE"><i class="bi bi-send-check"></i><span>My Applications</span></a>
+        <a class="active" href="/recruiter.html" data-role-link="RECRUITER"><i class="bi bi-briefcase"></i><span>My Jobs</span></a>
+        <a href="/recruiter-applications.html" data-role-link="RECRUITER"><i class="bi bi-people"></i><span>Applications</span></a>
         <a class="" href="/admin.html" data-role-link="ADMIN"><i class="bi bi-shield-lock"></i><span>Admin</span></a>
       </nav>
 
@@ -67,9 +69,9 @@
       <div class="topbar">
         <div>
           <div class="eyebrow">RECRUITER WORKSPACE</div>
-          <h1>Hiring workspace</h1>
+          <h1>My jobs</h1>
           <p class="muted mb-0">
-            Create roles, review applicants and move candidates through the pipeline.
+            Create and manage roles owned by your recruiter account.
           </p>
         </div>
         <div id="userBadge" class="user-badge"></div>
@@ -183,15 +185,6 @@
         </div>
         <div id="jobs"></div>
       </div>
-
-      <!-- APPLICATIONS -->
-      <div class="section-head">
-        <div>
-          <h2>Applications</h2>
-          <p>Select a job above to review its candidates.</p>
-        </div>
-      </div>
-      <div id="applications"></div>
 
     </main>
   </div>
@@ -435,7 +428,7 @@
               <i class="bi bi-pencil"></i> Edit
             </button>
             <button class="btn btn-sm btn-outline-primary"
-              onclick="loadApplications(${Number(j.id)}, '${escapeHtml(j.title).replace(/'/g, "\\'")}')">
+              onclick="location.href='/recruiter-applications.html?jobId=${Number(j.id)}'">
               Applications
             </button>
             ${j.status === 'OPEN'

@@ -104,7 +104,8 @@ label.form-label{font-size:13px;font-weight:650;margin-bottom:7px}
 .sidebar-bottom button{cursor:pointer}
 .sidebar-bottom i{width:18px;text-align:center}
 
-.main{margin-left:246px;min-height:100vh;padding:34px clamp(24px,4vw,56px);width:calc(100% - 246px)}
+.main{margin-left:246px;min-height:100vh;padding:34px clamp(24px,4vw,56px);width:calc(100% - 246px);display:flex;flex-direction:column}
+.site-footer{margin-top:auto;padding:24px 0 4px;border-top:1px solid #e2e8f0;color:#718096;text-align:center;font-size:12px}
 .topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px;gap:20px}
 .topbar h1{font-size:30px;letter-spacing:-.03em;margin:5px 0 0}
 .topbar-actions{display:flex;align-items:center;gap:10px}

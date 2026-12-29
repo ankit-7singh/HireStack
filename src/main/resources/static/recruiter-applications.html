@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Applications · HireStack</title>
+<link rel="stylesheet" href="/webjars/bootstrap/5.3.3/css/bootstrap.min.css">
+<link rel="stylesheet" href="/webjars/bootstrap-icons/1.11.3/font/bootstrap-icons.css">
+<link rel="stylesheet" href="/css/theme.css">
+</head>
+<body>
+<div class="app-shell">
+<aside class="sidebar">
+  <a class="brand" href="/dashboard.html"><img src="/logo.png" alt="HireStack" class="brand-logo"></a>
+  <nav>
+    <a href="/dashboard.html"><i class="bi bi-grid"></i><span>Dashboard</span></a>
+    <a href="/profile.html" data-role-link="EMPLOYEE"><i class="bi bi-person"></i><span>Profile</span></a>
+    <a href="/cv.html" data-role-link="EMPLOYEE"><i class="bi bi-file-earmark-pdf"></i><span>CV</span></a>
+    <a href="/jobs.html"><i class="bi bi-briefcase"></i><span>Jobs</span></a>
+    <a href="/applications.html" data-role-link="EMPLOYEE"><i class="bi bi-send-check"></i><span>My Applications</span></a>
+    <a href="/recruiter.html" data-role-link="RECRUITER"><i class="bi bi-briefcase"></i><span>My Jobs</span></a>
+    <a class="active" href="/recruiter-applications.html" data-role-link="RECRUITER"><i class="bi bi-people"></i><span>Applications</span></a>
+    <a href="/admin.html" data-role-link="ADMIN"><i class="bi bi-shield-lock"></i><span>Admin</span></a>
+  </nav>
+  <div class="sidebar-bottom"><button type="button" onclick="logout()"><i class="bi bi-box-arrow-right"></i><span>Sign out</span></button></div>
+</aside>
+<main class="main">
+  <div class="topbar">
+    <div><div class="eyebrow">RECRUITER WORKSPACE</div><h1>Applications</h1><p class="muted mb-0">Review candidates for your jobs and update the hiring pipeline.</p></div>
+    <div id="userBadge" class="user-badge"></div>
+  </div>
+  <div class="panel mb-4">
+    <label for="jobFilter" class="form-label fw-semibold">Job</label>
+    <select id="jobFilter" class="form-select" onchange="loadApplications()"></select>
+  </div>
+  <div id="applications"></div>
+</main>
+</div>
+
+<div class="modal fade" id="interviewModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header"><h5 class="modal-title">Schedule interview</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+      <div class="modal-body">
+        <input type="hidden" id="interviewApplicationId">
+        <div class="row g-3">
+          <div class="col-md-6"><label class="form-label" for="interviewDate">Date</label><input type="date" id="interviewDate" class="form-control"></div>
+          <div class="col-md-6"><label class="form-label" for="interviewTime">Time</label><input type="time" id="interviewTime" class="form-control"></div>
+          <div class="col-md-6"><label class="form-label" for="interviewMode">Type</label><select id="interviewMode" class="form-select"><option value="ONLINE">Online</option><option value="IN_PERSON">In person</option><option value="PHONE">Phone</option></select></div>
+          <div class="col-md-6"><label class="form-label" for="interviewerName">Interviewer</label><input id="interviewerName" class="form-control" placeholder="Hiring manager"></div>
+          <div class="col-12"><label class="form-label" for="meetingLink">Meeting link</label><input type="url" id="meetingLink" class="form-control" placeholder="https://..."></div>
+          <div class="col-12"><label class="form-label" for="interviewLocation">Location</label><input id="interviewLocation" class="form-control" placeholder="Office location"></div>
+          <div class="col-12"><label class="form-label" for="interviewNotes">Message to candidate</label><textarea id="interviewNotes" class="form-control" rows="3"></textarea></div>
+        </div>
+        <div id="interviewMessage" class="small mt-3"></div>
+      </div>
+      <div class="modal-footer"><button class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary" type="button" onclick="scheduleInterview()"><i class="bi bi-calendar-check"></i> Schedule & notify</button></div>
+    </div>
+  </div>
+</div>
+<script src="/webjars/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
+<script src="/js/api.js"></script>
+<script>
+let jobs = [];
+let interviewModal;
+
+async function init() {
+    const user = await requireUser();
+    if (!user) return;
+    renderUserBadge(user);
+    setupSidebarRoleLinks(user);
+    const target = document.getElementById('applications');
+    target.innerHTML = '<div class="empty">Loading your jobs…</div>';
+    const response = await api('/api/jobs/mine');
+    if (!response.ok) {
+        target.innerHTML = '<div class="empty">Unable to load your jobs.</div>';
+        return;
+    }
+    jobs = await response.json();
+    const select = document.getElementById('jobFilter');
+    select.innerHTML = jobs.map(job => `<option value="${Number(job.id)}">${escapeHtml(job.title)} · ${escapeHtml(job.status || '')}</option>`).join('');
+    const requested = new URLSearchParams(location.search).get('jobId');
+    if (requested && jobs.some(job => Number(job.id) === Number(requested))) select.value = requested;
+    if (!jobs.length) {
+        select.disabled = true;
+        target.innerHTML = '<div class="empty">No jobs yet. <a href="/recruiter.html">Create a job</a> to review applications.</div>';
+        return;
+    }
+    await loadApplications();
+}
+
+async function loadApplications() {
+    const jobId = Number(document.getElementById('jobFilter').value);
+    const job = jobs.find(item => Number(item.id) === jobId);
+    const target = document.getElementById('applications');
+    if (!jobId || !job) return;
+    target.innerHTML = '<div class="empty">Loading applications…</div>';
+    const response = await api('/api/applications/job/' + jobId);
+    if (!response.ok) {
+        target.innerHTML = '<div class="empty">Unable to load applications.</div>';
+        return;
+    }
+    const applications = await response.json();
+    target.innerHTML = `<div class="panel"><div class="panel-header"><div><h2>${escapeHtml(job.title)}</h2><p>${applications.length} application${applications.length === 1 ? '' : 's'}</p></div></div>${applications.length ? applications.map(renderApplication).join('') : '<div class="empty">No applications for this job yet.</div>'}</div>`;
+}
+
+function renderApplication(application) {
+    const matched = parseArray(application.atsMatchedSkills);
+    const missing = parseArray(application.atsMissingSkills);
+    return `<article class="app-card mb-3">
+      <div class="app-card-header"><div><h3>${escapeHtml(application.employeeName || 'Candidate')}</h3><p class="mb-1">${escapeHtml(application.employeeEmail || '')} · ${escapeHtml(application.employeePhone || '')}</p><p class="mb-0">Applied ${application.appliedAt ? escapeHtml(new Date(application.appliedAt).toLocaleString()) : ''} · CV ${escapeHtml(application.cvFilename || 'Unavailable')}</p></div><div class="text-end"><div class="ats-score">${application.atsScore != null ? `${escapeHtml(application.atsScore)}%` : '—'}</div><span class="badge-status ${statusClass(application.status)}">${escapeHtml(application.status)}</span></div></div>
+      ${matched.length || missing.length ? `<div class="ats-reasons">${matched.map(skill => `<span><i class="bi bi-check2"></i> ${escapeHtml(skill)}</span>`).join('')}${missing.map(skill => `<span><i class="bi bi-dash"></i> ${escapeHtml(skill)}</span>`).join('')}</div>` : ''}
+      <div class="action-row mt-3">
+        ${application.cvId != null ? `<a class="btn btn-sm btn-outline-primary" target="_blank" rel="noopener noreferrer" href="/api/applications/${Number(application.id)}/cv"><i class="bi bi-file-earmark-pdf"></i> View CV</a>` : '<span class="small-muted">CV removed by candidate</span>'}
+        <select id="status-${Number(application.id)}" class="form-select form-select-sm" style="max-width:190px">${['UNDER_REVIEW','SHORTLISTED','INTERVIEW','SELECTED','REJECTED'].map(status => `<option value="${status}" ${status === application.status ? 'selected' : ''}>${status}</option>`).join('')}</select>
+        <button class="btn btn-sm btn-primary" onclick="updateStatus(${Number(application.id)})">Update status</button>
+        ${['SHORTLISTED','INTERVIEW'].includes(application.status) ? `<button class="btn btn-sm btn-success" onclick="openInterview(${Number(application.id)})"><i class="bi bi-calendar-event"></i> Schedule interview</button>` : ''}
+      </div>
+    </article>`;
+}
+
+function parseArray(value) {
+    if (Array.isArray(value)) return value;
+    try { const result = JSON.parse(value || '[]'); return Array.isArray(result) ? result : []; }
+    catch { return []; }
+}
+
+async function updateStatus(id) {
+    const status = document.getElementById('status-' + id).value;
+    const response = await api('/api/applications/' + id + '/status', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({status, note:'Updated from recruiter applications'})
+    });
+    if (response.ok) {
+        showToast('Application status updated.', 'success');
+        await loadApplications();
+    } else {
+        const result = await response.json().catch(() => ({}));
+        showToast(result.message || 'Unable to update application.', 'error');
+    }
+}
+
+function openInterview(id) {
+    document.getElementById('interviewApplicationId').value = id;
+    document.getElementById('interviewDate').value = '';
+    document.getElementById('interviewTime').value = '';
+    document.getElementById('interviewMode').value = 'ONLINE';
+    document.getElementById('interviewerName').value = '';
+    document.getElementById('meetingLink').value = '';
+    document.getElementById('interviewLocation').value = '';
+    document.getElementById('interviewNotes').value = '';
+    document.getElementById('interviewMessage').textContent = '';
+    interviewModal = bootstrap.Modal.getOrCreateInstance(document.getElementById('interviewModal'));
+    interviewModal.show();
+}
+
+async function scheduleInterview() {
+    const date = document.getElementById('interviewDate').value;
+    const time = document.getElementById('interviewTime').value;
+    const mode = document.getElementById('interviewMode').value;
+    const message = document.getElementById('interviewMessage');
+    if (!date || !time) { message.className = 'small mt-3 text-danger'; message.textContent = 'Date and time are required.'; return; }
+    const scheduledAt = `${date}T${time}`;
+    if (new Date(scheduledAt) <= new Date()) { message.className = 'small mt-3 text-danger'; message.textContent = 'Choose a future time.'; return; }
+    const meetingLink = document.getElementById('meetingLink').value.trim();
+    if (mode === 'ONLINE' && !meetingLink) { message.className = 'small mt-3 text-danger'; message.textContent = 'Meeting link is required for online interviews.'; return; }
+    const response = await api('/api/interviews', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({applicationId:Number(document.getElementById('interviewApplicationId').value), scheduledAt, mode,
+            interviewerName:document.getElementById('interviewerName').value.trim(), meetingLink,
+            location:document.getElementById('interviewLocation').value.trim(), notes:document.getElementById('interviewNotes').value.trim()})
+    });
+    if (response.ok) {
+        showToast('Interview scheduled and candidate notified.', 'success');
+        interviewModal.hide();
+        await loadApplications();
+    } else {
+        const result = await response.json().catch(() => ({}));
+        message.className = 'small mt-3 text-danger';
+        message.textContent = result.message || 'Unable to schedule interview.';
+    }
+}
+
+init();
+</script>
+</body>
+</html>

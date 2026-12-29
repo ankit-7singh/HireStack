@@ -178,3 +178,12 @@ function showToast(message, type = 'info') {
     container.appendChild(toast);
     setTimeout(() => toast.remove(), 3500);
 }
+
+document.addEventListener('DOMContentLoaded', () => {
+    const host = document.querySelector('main.main') || document.querySelector('.auth-card');
+    if (!host || document.querySelector('.site-footer')) return;
+    const footer = document.createElement('footer');
+    footer.className = 'site-footer';
+    footer.textContent = '© HireStack 2026. All rights reserved | Built by Ankit Singh';
+    host.appendChild(footer);
+});

@@ -242,18 +242,17 @@ public class AdminController {
 
     @GetMapping("/applications/{id}/cv")
     public ResponseEntity<byte[]> applicationCv(@PathVariable Long id) throws Exception {
-        ApplicationView view = applications.getForAdmin(id);
-        byte[] data = applications.cvForAdmin(id, cvs);
+        CvDownload download = applications.cvForAdmin(id, cvs);
 
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_PDF);
         headers.setContentDisposition(
                 ContentDisposition.inline()
-                        .filename(view.cvFilename() == null ? "candidate-cv.pdf" : view.cvFilename())
+                .filename(download.filename() == null ? "candidate-cv.pdf" : download.filename())
                         .build()
         );
 
-        return ResponseEntity.ok().headers(headers).body(data);
+        return ResponseEntity.ok().headers(headers).body(download.content());
     }
 
     @DeleteMapping("/applications/{id}")

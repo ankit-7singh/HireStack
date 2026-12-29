@@ -367,16 +367,16 @@
 
         try {
             const response =
-                await api('/api/applications/mine');
+                await api('/api/applications/mine/count');
 
             if (response.ok) {
-                const applications = await response.json();
+                const applicationCount = await response.json();
 
                 const element =
                     document.getElementById('applicationCount');
 
                 if (element) {
-                    element.textContent = applications.length;
+                    element.textContent = applicationCount;
                 }
             }
         } catch (error) {

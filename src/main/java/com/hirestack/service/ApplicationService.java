@@ -4,6 +4,9 @@ package com.hirestack.service;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.hirestack.dto.ApplicationView;
+import com.hirestack.dto.ApplicationEligibilityView;
+import com.hirestack.dto.ApplicationHistoryView;
+import com.hirestack.dto.CvDownload;
 import com.hirestack.dto.ApplicationAttemptView;
 import com.hirestack.dto.ApplicationStatusHistoryView;
 import com.hirestack.dto.InterviewView;
@@ -66,6 +69,63 @@ public class ApplicationService {
     public List<ApplicationView> mine(Long employeeId) {
         return apps.findByEmployeeIdOrderByAppliedAtDesc(employeeId)
                 .stream().map(this::view).toList();
+    }
+
+    public long countMine(Long employeeId) {
+        return apps.countByEmployeeId(employeeId);
+    }
+
+    public List<ApplicationEligibilityView> mineEligibility(Long employeeId) {
+        LocalDateTime now = LocalDateTime.now();
+        List<Application> mine = apps.findByEmployeeIdOrderByAppliedAtDesc(employeeId);
+        if (mine.isEmpty()) return List.of();
+        Map<Long, CandidateUpskillingPlan> plans = upskillingPlans
+                .findByApplicationIdIn(mine.stream().map(Application::getId).toList()).stream()
+                .collect(java.util.stream.Collectors.toMap(CandidateUpskillingPlan::getApplicationId,
+                        plan -> plan, (first, ignored) -> first));
+        return mine.stream().map(app -> {
+            CandidateUpskillingPlan plan = plans.get(app.getId());
+            LocalDateTime until = plan == null ? null : plan.getCooldownUntil();
+            boolean cleared = app.isCooldownClearedByAdmin();
+            boolean locked = "REJECTED".equals(app.getStatus()) && !cleared
+                    && until != null && until.isAfter(now);
+            boolean canReapply = "REJECTED".equals(app.getStatus()) && !locked;
+            boolean canApply = canReapply || "WITHDRAWN".equals(app.getStatus());
+            return new ApplicationEligibilityView(app.getJobId(), app.getStatus(), until,
+                    until == null ? null : until.atOffset(java.time.ZoneOffset.ofHoursMinutes(5, 30)).toString(),
+                    locked, cleared, canReapply, canApply);
+        }).toList();
+    }
+
+    public List<ApplicationHistoryView> mineHistory(Long employeeId) {
+        List<Application> mine = apps.findByEmployeeIdOrderByAppliedAtDesc(employeeId);
+        if (mine.isEmpty()) return List.of();
+        List<Long> applicationIds = mine.stream().map(Application::getId).toList();
+        Map<Long, String> jobTitles = jobs.findAllById(mine.stream().map(Application::getJobId).distinct().toList())
+                .stream().collect(java.util.stream.Collectors.toMap(JobPosting::getId, JobPosting::getTitle));
+        Map<Long, List<ApplicationAttemptView>> priorAttempts = attempts
+                .findByApplicationIdInOrderByApplicationIdAscAttemptNumberDesc(applicationIds).stream()
+                .collect(java.util.stream.Collectors.groupingBy(ApplicationAttempt::getApplicationId,
+                        java.util.LinkedHashMap::new,
+                        java.util.stream.Collectors.mapping(attempt -> new ApplicationAttemptView(
+                                attempt.getAttemptNumber(), attempt.getStatus(), attempt.getAtsScore(),
+                                attempt.getAtsMatchedSkills(), attempt.getAtsMissingSkills(), attempt.getCvFilename(),
+                                attempt.getAppliedAt(), attempt.getUpdatedAt(), attempt.getRecruiterRemarks(),
+                                attempt.getCooldownUntil()), java.util.stream.Collectors.toList())));
+        Map<Long, List<ApplicationStatusHistoryView>> statusEvents = history
+                .findByApplicationIdInOrderByApplicationIdAscChangedAtAsc(applicationIds).stream()
+                .collect(java.util.stream.Collectors.groupingBy(ApplicationStatusHistory::getApplicationId,
+                        java.util.LinkedHashMap::new,
+                        java.util.stream.Collectors.mapping(event -> new ApplicationStatusHistoryView(
+                                event.getFromStatus(), event.getToStatus(), null, event.getChangedAt()),
+                                java.util.stream.Collectors.toList())));
+        return mine.stream().map(app -> {
+            return new ApplicationHistoryView(app.getId(), app.getJobId(),
+                    jobTitles.getOrDefault(app.getJobId(), "Unknown job"), app.getStatus(),
+                    app.getAtsScore(), app.getAppliedAt(),
+                    priorAttempts.getOrDefault(app.getId(), List.of()),
+                    statusEvents.getOrDefault(app.getId(), List.of()));
+        }).toList();
     }
 
     public List<ApplicationView> forJob(Long jobId, Long recruiterId) {
@@ -282,16 +342,17 @@ public class ApplicationService {
         return saved;
     }
 
-    public byte[] cvForRecruiter(Long applicationId, Long recruiterId, CvStorageService storage)
+    public CvDownload cvForRecruiter(Long applicationId, Long recruiterId, CvStorageService storage)
             throws java.io.IOException {
         Application a = application(applicationId);
         jobs.findByIdAndRecruiterId(a.getJobId(), recruiterId)
                 .orElseThrow(() -> new NoSuchElementException("Application not found"));
-        return storage.readStored(a.getCvId());
+        return storage.readForApplication(a.getEmployeeId(), a.getCvId());
     }
 
-    public byte[] cvForAdmin(Long applicationId, CvStorageService storage) throws java.io.IOException {
-        return storage.readStored(application(applicationId).getCvId());
+    public CvDownload cvForAdmin(Long applicationId, CvStorageService storage) throws java.io.IOException {
+        Application app = application(applicationId);
+        return storage.readForApplication(app.getEmployeeId(), app.getCvId());
     }
 
     private Application application(Long id) {
@@ -427,19 +488,6 @@ public class ApplicationService {
                 .toList();
 
         CandidateUpskillingPlan plan = upskillingPlans.findByApplicationId(a.getId()).orElse(null);
-        List<ApplicationAttemptView> previousAttempts = attempts
-                .findByApplicationIdOrderByAttemptNumberDesc(a.getId()).stream()
-                .map(attempt -> new ApplicationAttemptView(
-                        attempt.getAttemptNumber(), attempt.getStatus(), attempt.getAtsScore(),
-                        attempt.getAtsMatchedSkills(), attempt.getAtsMissingSkills(), attempt.getCvFilename(),
-                        attempt.getAppliedAt(), attempt.getUpdatedAt(), attempt.getRecruiterRemarks(),
-                        attempt.getCooldownUntil()))
-                .toList();
-        List<ApplicationStatusHistoryView> statusHistory = history
-                .findByApplicationIdOrderByChangedAtAsc(a.getId()).stream()
-                .map(item -> new ApplicationStatusHistoryView(item.getFromStatus(), item.getToStatus(),
-                        item.getNote(), item.getChangedAt()))
-                .toList();
         int totalRejections = plan != null && plan.getRejectionCount() != null
                 ? plan.getRejectionCount()
                 : (int) apps.countByEmployeeIdAndStatus(a.getEmployeeId(), "REJECTED");
@@ -488,8 +536,8 @@ public class ApplicationService {
                 plan != null ? plan.getRoadmapText() : null,
                 plan != null ? plan.getYoutubeLinksJson() : "[]",
                 plan != null ? plan.getCertificationsJson() : "[]",
-                previousAttempts,
-                statusHistory);
+                List.of(),
+                List.of());
     }
 
     private void archiveAttempt(Application application) {

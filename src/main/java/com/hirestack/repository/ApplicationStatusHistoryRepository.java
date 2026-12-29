@@ -8,4 +8,5 @@ public interface ApplicationStatusHistoryRepository extends JpaRepository<Applic
     List<ApplicationStatusHistory> findByApplicationIdOrderByChangedAtAsc(Long id);
 
     void deleteByApplicationId(Long id);
+    List<ApplicationStatusHistory> findByApplicationIdInOrderByApplicationIdAscChangedAtAsc(java.util.Collection<Long> ids);
 }

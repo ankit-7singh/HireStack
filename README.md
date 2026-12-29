@@ -22,7 +22,7 @@ If Maven is not available as `mvn`, install Maven separately or use the Maven su
 ## Container deployment
 The root Dockerfile builds with Java 21 and runs Flyway migrations at startup. Configure `PORT=8080`, `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `HIRESTACK_ADMIN_PASSWORD`, `MAIL_HOST`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM`, and `APP_BASE_URL` in the deployment environment. Set `SESSION_COOKIE_SECURE=true` behind Vercel HTTPS. JDBC-backed sessions persist in MySQL, and the browser uses same-origin relative `/api` requests, so no cross-origin CORS setup is needed.
 
-CV files are stored under `CV_STORAGE_DIR`, defaulting to `/tmp/hirestack-cvs` in containers. Container filesystems can be replaced between invocations; use persistent object storage for CV bytes in production. CV metadata and extracted text remain in MySQL. If the host blocks outbound SMTP or delivery is unreliable, use an HTTPS mail API provider; the current application is configured for SMTP.
+CV bytes, metadata, and extracted text are stored in MySQL so employee downloads and recruiter/admin CV views work across Vercel/container restarts and instances. Existing filesystem CVs remain available through the configured legacy path when they still exist. If a legacy file is missing, re-uploading the exact same PDF restores it from its stored SHA-256 record. If the host blocks outbound SMTP or delivery is unreliable, use an HTTPS mail API provider; the current application is configured for SMTP.
 
 ## Database
 Docker Compose creates the MySQL database and user using `DB_USERNAME` and `DB_PASSWORD`; set `DB_ROOT_PASSWORD` separately for the MySQL root account. Set `DB_URL` to the JDBC URL for that database. Flyway owns the schema and applies V1 through V5 on startup.

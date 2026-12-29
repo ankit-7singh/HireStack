@@ -86,6 +86,7 @@ public class SecurityConfig {
                 // ---------------------------------------------
                 .requestMatchers(
                     "/recruiter.html",
+                    "/recruiter-applications.html",
                     "/api/jobs/mine"
                 ).hasAnyRole("RECRUITER", "ADMIN")
 
@@ -98,6 +99,7 @@ public class SecurityConfig {
                 .requestMatchers(
                     "/profile.html",
                     "/cv.html",
+                    "/applications.html",
                     "/api/profile/**",
                     "/api/cvs/**"
                 ).hasRole("EMPLOYEE")

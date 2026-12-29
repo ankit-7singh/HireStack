@@ -2,7 +2,10 @@
 package com.hirestack.controller;
 
 import com.hirestack.dto.ApplicationRequest;
+import com.hirestack.dto.ApplicationEligibilityView;
+import com.hirestack.dto.ApplicationHistoryView;
 import com.hirestack.dto.ApplicationView;
+import com.hirestack.dto.CvDownload;
 import com.hirestack.dto.StatusRequest;
 import com.hirestack.entity.Application;
 import com.hirestack.repository.ApplicationRepository;
@@ -47,6 +50,24 @@ public class ApplicationController {
         return service.mine(
                 current.require(a).getId()
         );
+    }
+
+    @GetMapping("/mine/eligibility")
+    @PreAuthorize("hasRole('EMPLOYEE')")
+    public List<ApplicationEligibilityView> mineEligibility(Authentication a) {
+        return service.mineEligibility(current.require(a).getId());
+    }
+
+    @GetMapping("/mine/history")
+    @PreAuthorize("hasRole('EMPLOYEE')")
+    public List<ApplicationHistoryView> mineHistory(Authentication a) {
+        return service.mineHistory(current.require(a).getId());
+    }
+
+    @GetMapping("/mine/count")
+    @PreAuthorize("hasRole('EMPLOYEE')")
+    public long mineCount(Authentication a) {
+        return service.countMine(current.require(a).getId());
     }
 
     @PostMapping("/job/{jobId}")
@@ -126,13 +147,7 @@ public class ApplicationController {
         Long recruiterId =
                 current.require(a).getId();
 
-        ApplicationView view =
-                service.getForRecruiter(
-                        id,
-                        recruiterId
-                );
-
-        byte[] data =
+        CvDownload download =
                 service.cvForRecruiter(
                         id,
                         recruiterId,
@@ -149,9 +164,9 @@ public class ApplicationController {
         headers.setContentDisposition(
                 ContentDisposition.inline()
                         .filename(
-                                view.cvFilename() == null
+                                download.filename() == null
                                         ? "candidate-cv.pdf"
-                                        : view.cvFilename()
+                                        : download.filename()
                         )
                         .build()
         );
@@ -159,7 +174,7 @@ public class ApplicationController {
         return ResponseEntity
                 .ok()
                 .headers(headers)
-                .body(data);
+                .body(download.content());
     }
 
     @PostMapping("/{id}/status")

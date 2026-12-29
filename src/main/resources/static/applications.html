@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My Applications · HireStack</title>
+<link rel="stylesheet" href="/webjars/bootstrap/5.3.3/css/bootstrap.min.css">
+<link rel="stylesheet" href="/webjars/bootstrap-icons/1.11.3/font/bootstrap-icons.css">
+<link rel="stylesheet" href="/css/theme.css">
+</head>
+<body>
+<div class="app-shell">
+<aside class="sidebar">
+  <a class="brand" href="/dashboard.html"><img src="/logo.png" alt="HireStack" class="brand-logo"></a>
+  <nav>
+    <a href="/dashboard.html"><i class="bi bi-grid"></i><span>Dashboard</span></a>
+    <a href="/profile.html" data-role-link="EMPLOYEE"><i class="bi bi-person"></i><span>Profile</span></a>
+    <a href="/cv.html" data-role-link="EMPLOYEE"><i class="bi bi-file-earmark-pdf"></i><span>CV</span></a>
+    <a href="/jobs.html"><i class="bi bi-briefcase"></i><span>Jobs</span></a>
+    <a class="active" href="/applications.html" data-role-link="EMPLOYEE"><i class="bi bi-send-check"></i><span>My Applications</span></a>
+    <a href="/recruiter.html" data-role-link="RECRUITER"><i class="bi bi-briefcase"></i><span>My Jobs</span></a>
+    <a href="/recruiter-applications.html" data-role-link="RECRUITER"><i class="bi bi-people"></i><span>Applications</span></a>
+    <a href="/admin.html" data-role-link="ADMIN"><i class="bi bi-shield-lock"></i><span>Admin</span></a>
+  </nav>
+  <div class="sidebar-bottom"><button type="button" onclick="logout()"><i class="bi bi-box-arrow-right"></i><span>Sign out</span></button></div>
+</aside>
+<main class="main">
+  <div class="topbar">
+    <div><div class="eyebrow">APPLICATION TRACKER</div><h1>My applications</h1><p class="muted mb-0">Review each attempt and its key outcomes.</p></div>
+    <div id="userBadge" class="user-badge"></div>
+  </div>
+  <div id="applications"></div>
+</main>
+</div>
+<script src="/js/api.js"></script>
+<script>
+function parseJsonArray(value) {
+    if (Array.isArray(value)) return value;
+    try { const parsed = JSON.parse(value || '[]'); return Array.isArray(parsed) ? parsed : []; }
+    catch { return []; }
+}
+
+function statusLabel(status) {
+    return ({INTERVIEW:'Interview scheduled', SELECTED:'Selected', REJECTED:'Rejected', WITHDRAWN:'Withdrawn', SHORTLISTED:'Shortlisted', UNDER_REVIEW:'Under review', ATS_SCREENING:'ATS screening', APPLIED:'Applied'})[status] || status;
+}
+
+function renderCycles(application) {
+    const prior = [...(application.previousAttempts || [])].sort((x, y) => x.attemptNumber - y.attemptNumber);
+    const cycles = prior.map(attempt => ({...attempt, current:false}));
+    cycles.push({
+        attemptNumber: prior.length + 1,
+        status: application.status,
+        atsScore: application.atsScore,
+        appliedAt: application.appliedAt,
+        current: true
+    });
+    const events = application.statusHistory || [];
+    return cycles.map((cycle, index) => {
+        const start = cycle.appliedAt ? new Date(cycle.appliedAt).getTime() : Number.NEGATIVE_INFINITY;
+        const nextStart = cycles[index + 1]?.appliedAt ? new Date(cycles[index + 1].appliedAt).getTime() : Number.POSITIVE_INFINITY;
+        const outcomes = events
+            .filter(event => {
+                const at = event.changedAt ? new Date(event.changedAt).getTime() : Number.NaN;
+                return Number.isFinite(at) && at >= start && at < nextStart;
+            })
+            .map(event => event.toStatus)
+            .filter(status => ['UNDER_REVIEW','SHORTLISTED','INTERVIEW','SELECTED','REJECTED','WITHDRAWN'].includes(status));
+        outcomes.push(cycle.status);
+        const uniqueOutcomes = [...new Set(outcomes)];
+        return `
+          <div class="border rounded-3 p-3 mb-2 ${cycle.current ? 'border-primary-subtle bg-light' : ''}">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+              <div class="fw-semibold">Attempt ${escapeHtml(cycle.attemptNumber)} ${cycle.current ? '<span class="small text-primary ms-1">Current</span>' : ''}</div>
+              <span class="badge-status ${statusClass(cycle.status)}">${escapeHtml(statusLabel(cycle.status))}</span>
+            </div>
+            <div class="small-muted mt-1">Applied ${cycle.appliedAt ? escapeHtml(new Date(cycle.appliedAt).toLocaleString()) : '—'} · ATS ${cycle.atsScore != null ? `${escapeHtml(cycle.atsScore)}%` : '—'}</div>
+            <div class="d-flex flex-wrap gap-1 mt-2">${uniqueOutcomes.map(status => `<span class="badge bg-white text-dark border">${escapeHtml(statusLabel(status))}</span>`).join('')}</div>
+          </div>`;
+    }).join('');
+}
+
+async function loadApplications() {
+    const el = document.getElementById('applications');
+    el.innerHTML = '<div class="empty">Loading your application history…</div>';
+    const user = await requireUser();
+    if (!user) return;
+    renderUserBadge(user);
+    setupSidebarRoleLinks(user);
+    const response = await api('/api/applications/mine/history');
+    if (!response.ok) {
+        el.innerHTML = '<div class="empty">Unable to load applications.</div>';
+        return;
+    }
+    const applications = await response.json();
+    if (!applications.length) {
+        el.innerHTML = '<div class="empty"><i class="bi bi-send"></i>No applications yet.<br><a href="/jobs.html">Browse open jobs</a></div>';
+        return;
+    }
+    el.innerHTML = applications.map(application => `
+      <article class="app-card mb-3">
+        <div class="app-card-header">
+          <div><h3>${escapeHtml(application.jobTitle || ('Job #' + application.jobId))}</h3><p class="mb-0">${(application.previousAttempts || []).length + 1} application attempt${(application.previousAttempts || []).length ? 's' : ''}</p></div>
+          <a class="btn btn-sm btn-outline-primary" href="/jobs.html"><i class="bi bi-briefcase"></i> Browse jobs</a>
+        </div>
+        <div class="mt-3">${renderCycles(application)}</div>
+      </article>`).join('');
+}
+
+loadApplications();
+</script>
+</body>
+</html>

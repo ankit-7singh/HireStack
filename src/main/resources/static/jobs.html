@@ -48,7 +48,9 @@
     <span>CV</span>
 </a>
       <a class="active" href="/jobs.html"><i class="bi bi-briefcase"></i><span>Jobs</span></a>
-      <a class="" href="/recruiter.html" data-role-link="RECRUITER"><i class="bi bi-person-workspace"></i><span>Recruiter</span></a>
+      <a class="" href="/applications.html" data-role-link="EMPLOYEE"><i class="bi bi-send-check"></i><span>My Applications</span></a>
+      <a class="" href="/recruiter.html" data-role-link="RECRUITER"><i class="bi bi-briefcase"></i><span>My Jobs</span></a>
+      <a class="" href="/recruiter-applications.html" data-role-link="RECRUITER"><i class="bi bi-people"></i><span>Applications</span></a>
       <a class="" href="/admin.html" data-role-link="ADMIN"><i class="bi bi-shield-lock"></i><span>Admin</span></a>
 
     </nav>
@@ -63,10 +65,6 @@
 
 <div id="jobs" class="job-grid"></div>
 
-<div class="section-head">
-  <div><h2>My applications</h2><p>Track your submitted applications and ATS screening status.</p></div>
-</div>
-<div id="applications"></div>
 </main>
 </div>
 
@@ -92,9 +90,12 @@ async function loadJobs() {
     renderUserBadge(user);
     setupSidebarRoleLinks(user);
 
-    const jobsR = await api('/api/jobs');
     const jobsEl = document.getElementById('jobs');
-
+    jobsEl.innerHTML = '<div class="empty">Loading open jobs…</div>';
+    const [jobsR, eligibilityR] = await Promise.all([
+        api('/api/jobs'),
+        api('/api/applications/mine/eligibility')
+    ]);
     if (!jobsR.ok) {
         jobsEl.innerHTML = '<div class="empty">Unable to load open jobs.</div>';
         return;
@@ -102,14 +103,8 @@ async function loadJobs() {
 
     const jobs = await jobsR.json();
 
-    const applicationsR = await api('/api/applications/mine');
-    const applications = applicationsR.ok ? await applicationsR.json() : [];
-    const applicationByJob = new Map(applications.map(a => [Number(a.jobId), a]));
     jobsEl.innerHTML = jobs.map(j => {
         const required = parseSkills(j.requiredSkillsJson);
-        const application = applicationByJob.get(Number(j.id));
-        const locked = application?.status === 'REJECTED' && application.canReapply === false;
-        const cooldownLabel = locked ? formatEligibleDateTime(application.nextEligibleAt || application.cooldownUntil) : '';
         return `
         <article class="job-card">
           <div class="job-card-top">
@@ -128,15 +123,14 @@ async function loadJobs() {
             ${j.minExperienceYears != null ? `<span><i class="bi bi-person-workspace"></i> ${escapeHtml(j.minExperienceYears)}+ yrs</span>` : ''}
           </div>
           <div class="job-actions">
-            <button type="button" class="btn btn-primary btn-sm js-apply-btn" data-job-id="${Number(j.id)}" ${locked ? 'disabled' : ''} onclick="applyJob(${Number(j.id)}, this)">
+            <button type="button" class="btn btn-primary btn-sm js-apply-btn" data-job-id="${Number(j.id)}" onclick="applyJob(${Number(j.id)}, this)">
               <i class="bi bi-send"></i> Apply
             </button>
-            ${locked ? `<div class="apply-cooldown-note small text-warning mt-2">Re-apply available on ${escapeHtml(cooldownLabel || application.nextEligibleAt || application.cooldownUntil || 'the stored cooldown timestamp')}</div>` : ''}
           </div>
         </article>`;
     }).join('') || '<div class="empty"><i class="bi bi-briefcase"></i>No open jobs right now.</div>';
 
-    loadApplications();
+    if (eligibilityR.ok) applyEligibility(await eligibilityR.json());
 }
 
 function setApplyLoading(loading, activeBtn) {
@@ -192,13 +186,6 @@ function buildTrainingSearchUrl(platform, title, rawUrl) {
     return `https://www.google.com/search?q=${encodeURIComponent((title || 'Tutorial') + ' official documentation')}`;
 }
 
-function formatEligibleDate(dateValue) {
-    if (!dateValue) return null;
-    const dt = new Date(dateValue);
-    if (Number.isNaN(dt.getTime())) return String(dateValue);
-    return dt.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
-}
-
 function formatEligibleDateTime(dateValue) {
     if (!dateValue) return null;
     const value = String(dateValue);
@@ -209,122 +196,6 @@ function formatEligibleDateTime(dateValue) {
         hour: '2-digit', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata', timeZoneName: 'short'
     }).format(dt);
 }
-
-function renderRecommendationsBlock(a) {
-    if (a.status !== 'REJECTED') return '';
-
-    const eligibleDate = formatEligibleDateTime(a.nextEligibleAt || a.cooldownUntil);
-    const rejections = a.rejectionCount || 0;
-
-    let eligibilityHtml = '';
-    if (a.inCooldown && eligibleDate) {
-        eligibilityHtml = `
-            <div class="alert alert-warning py-2 px-3 small mb-3">
-                <i class="bi bi-calendar-x me-1"></i>
-                <strong>Next Eligible Re-Apply Date:</strong> ${escapeHtml(eligibleDate)}
-                ${rejections ? `<span class="ms-2 text-muted">(${rejections} rejection${rejections > 1 ? 's' : ''})</span>` : ''}
-            </div>`;
-    } else if (a.cooldownClearedByAdmin) {
-        eligibilityHtml = `<div class="alert alert-success py-2 px-3 small mb-3"><i class="bi bi-unlock me-1"></i><strong>Re-Apply Status:</strong> Admin cleared the cooldown; you can re-apply now.</div>`;
-    } else if (eligibleDate) {
-        eligibilityHtml = `
-            <div class="alert alert-success py-2 px-3 small mb-3">
-                <i class="bi bi-check-circle me-1"></i>
-                <strong>Re-Apply Status:</strong> Cooldown ended ${escapeHtml(eligibleDate)}; you can re-apply now.
-            </div>`;
-    } else {
-        eligibilityHtml = `
-            <div class="alert alert-success py-2 px-3 small mb-3">
-                <i class="bi bi-check-circle me-1"></i>
-                <strong>Re-Apply Status:</strong> Eligible to re-apply
-            </div>`;
-    }
-
-    const feedbackHtml = a.aiFeedback
-        ? `<div class="mb-2">
-               <strong class="d-block small mb-1">Feedback</strong>
-               <div class="p-2 bg-light border rounded small" style="white-space:pre-line;">${escapeHtml(a.aiFeedback)}</div>
-           </div>`
-        : '';
-
-    const roadmapHtml = a.roadmapText
-        ? `<div class="mb-2">
-               <strong class="d-block small mb-1">Recommended Learning Roadmap</strong>
-               <div class="p-2 bg-light border rounded small" style="white-space:pre-line;">${escapeHtml(a.roadmapText)}</div>
-           </div>`
-        : '';
-
-    const trainingLinks = parseSkills(a.youtubeLinksJson);
-    const trainingHtml = trainingLinks.length
-        ? `<div class="mb-2">
-               <strong class="d-block small mb-1">Recommended Training</strong>
-               <ul class="list-unstyled mb-0 small">
-                   ${trainingLinks.map(item => {
-                       if (!item || typeof item !== 'object') return '';
-                       const platform = item.platform || 'Training';
-                       const title = item.title || 'Tutorial';
-                       const safeUrl = buildTrainingSearchUrl(platform, title, item.url || '');
-                       return `<li class="mb-1">
-                           <span class="badge bg-primary-subtle text-primary me-1">${escapeHtml(platform)}</span>
-                           <a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer" class="text-decoration-none">${escapeHtml(title)}</a>
-                       </li>`;
-                   }).join('')}
-               </ul>
-           </div>`
-        : '';
-
-    const certifications = parseSkills(a.certificationsJson);
-    const certsHtml = certifications.length
-        ? `<div>
-               <strong class="d-block small mb-1">Recommended Certifications</strong>
-               <div class="d-flex flex-wrap gap-1">
-                   ${certifications.map(cert => {
-                       const label = typeof cert === 'string' ? cert : (cert?.title || cert?.name || '');
-                       return label ? `<span class="badge bg-light text-dark border">${escapeHtml(label)}</span>` : '';
-                   }).join('')}
-               </div>
-           </div>`
-        : '';
-
-    return `
-        <div class="mt-3 pt-3 border-top">
-            ${eligibilityHtml}
-            ${feedbackHtml}
-            ${roadmapHtml}
-            ${trainingHtml}
-            ${certsHtml}
-        </div>`;
-}
-
-function renderApplicationHistory(a) {
-    const attempts = a.previousAttempts || [];
-    const events = a.statusHistory || [];
-    if (!attempts.length && !events.length) return '';
-    const attemptsHtml = attempts.map(attempt => `
-        <div class="border rounded p-2 mb-2 bg-light">
-            <div class="d-flex justify-content-between gap-2">
-                <strong>Attempt ${escapeHtml(attempt.attemptNumber)}</strong>
-                <span class="badge-status ${statusClass(attempt.status)}">${escapeHtml(attempt.status)}</span>
-            </div>
-            <div class="small-muted mt-1">
-                Applied ${attempt.appliedAt ? escapeHtml(new Date(attempt.appliedAt).toLocaleString()) : '—'}
-                · ATS ${attempt.atsScore != null ? `${escapeHtml(attempt.atsScore)}%` : '—'}
-                ${attempt.cvFilename ? ` · CV ${escapeHtml(attempt.cvFilename)}` : ''}
-            </div>
-            ${attempt.recruiterRemarks ? `<div class="small mt-1">${escapeHtml(attempt.recruiterRemarks)}</div>` : ''}
-        </div>`).join('');
-    const eventsHtml = events.map(event => `
-        <li class="small mb-1">
-            <strong>${escapeHtml(event.toStatus)}</strong>
-            ${event.fromStatus ? ` from ${escapeHtml(event.fromStatus)}` : ''}
-            · ${event.changedAt ? escapeHtml(new Date(event.changedAt).toLocaleString()) : ''}
-            ${event.note ? `<div class="text-muted">${escapeHtml(event.note)}</div>` : ''}
-        </li>`).join('');
-    return `<details class="mt-3"><summary class="small fw-semibold">Application history (${attempts.length + 1} cycle${attempts.length ? 's' : ''})</summary>
-        <div class="mt-2">${attemptsHtml}${events.length ? `<strong class="small d-block mt-2 mb-1">Status changes</strong><ul class="mb-0 ps-3">${eventsHtml}</ul>` : ''}</div>
-    </details>`;
-}
-
 async function applyJob(id, btnEl) {
     if (isApplying) return;
     isApplying = true;
@@ -351,7 +222,7 @@ async function applyJob(id, btnEl) {
 
         if (r.ok) {
             showToast('Application submitted successfully.', 'success');
-            await loadApplications();
+            await syncApplyEligibility();
         } else {
             const j = await r.json().catch(() => ({}));
             showToast(j.message || 'Unable to submit application.', 'error');
@@ -364,79 +235,36 @@ async function applyJob(id, btnEl) {
     }
 }
 
-async function loadApplications() {
-    const el = document.getElementById('applications');
-    const r = await api('/api/applications/mine');
+async function syncApplyEligibility() {
+    const r = await api('/api/applications/mine/eligibility');
+    if (!r.ok) return;
+    applyEligibility(await r.json());
+}
 
-    if (r.status === 403) {
-        el.innerHTML = '<div class="empty">Employee access is required.</div>';
-        return;
-    }
-    if (!r.ok) {
-        el.innerHTML = '<div class="empty">Unable to load applications.</div>';
-        return;
-    }
-
-    const items = await r.json();
+function applyEligibility(items) {
     document.querySelectorAll('.js-apply-btn').forEach(btn => {
         const app = items.find(a => Number(a.jobId) === Number(btn.dataset.jobId));
-        const locked = app?.status === 'REJECTED' && app.canReapply === false;
-        btn.disabled = Boolean(locked);
+        const locked = Boolean(app && !app.canApply);
+        btn.disabled = locked;
         btn.dataset.cooldownLocked = locked ? 'true' : 'false';
-        const old = btn.parentElement.querySelector('.apply-cooldown-note');
-        if (old) old.remove();
-        if (locked) {
-            const note = document.createElement('div');
+        let note = btn.parentElement.querySelector('.apply-cooldown-note');
+        if (!locked) {
+            if (note) note.remove();
+            return;
+        }
+        if (!note) {
+            note = document.createElement('div');
             note.className = 'apply-cooldown-note small text-warning mt-2';
-            note.textContent = `Re-apply available on ${formatEligibleDateTime(app.nextEligibleAt || app.cooldownUntil) || app.nextEligibleAt || app.cooldownUntil || 'the stored cooldown timestamp'}`;
             btn.parentElement.appendChild(note);
         }
+        if (app.status === 'REJECTED' && app.inCooldown) {
+            const cooldown = app.nextEligibleAt || app.cooldownUntil;
+            note.textContent = `Re-apply available on ${formatEligibleDateTime(cooldown) || cooldown || 'the stored cooldown timestamp'}`;
+        } else {
+            note.textContent = `Already applied · ${app.status}`;
+        }
     });
-
-    if (!items.length) {
-        el.innerHTML = '<div class="empty"><i class="bi bi-send"></i>No applications yet.<br><span class="small-muted">Apply to an open position above to start your recruitment journey.</span></div>';
-        return;
-    }
-
-    el.innerHTML = items.map(a => {
-        const matched = parseSkills(a.atsMatchedSkills);
-        const missing = parseSkills(a.atsMissingSkills);
-        return `
-        <div class="app-card">
-          <div class="app-card-header">
-            <div>
-              <h3>${escapeHtml(a.jobTitle || ('Job #' + a.jobId))}</h3>
-              <p>Applied ${a.appliedAt ? new Date(a.appliedAt).toLocaleString() : ''}</p>
-            </div>
-            <div class="text-end">
-              <div class="ats-score">${a.atsScore != null ? escapeHtml(a.atsScore) + '%' : '—'}</div>
-              <span class="badge-status ${statusClass(a.status)}">${escapeHtml(a.status)}</span>
-            </div>
-          </div>
-          ${renderApplicationHistory(a)}
-          ${a.status !== 'REJECTED' && a.interviews && a.interviews.length ? `<div class="notice mt-3"><div><i class="bi bi-calendar-check"></i><div><strong>Interview scheduled</strong><p>${a.interviews.map(i => `${new Date(i.scheduledAt).toLocaleString()} · ${escapeHtml(i.mode || 'Interview')} · ${escapeHtml(i.locationOrLink || '')}`).join('<br>')}</p></div></div></div>` : ''}${matched.length || missing.length ? `<div class="ats-reasons">
-             ${matched.slice(0,8).map(x => `<span><i class="bi bi-check2"></i> ${escapeHtml(x)}</span>`).join('')}
-             ${missing.slice(0,6).map(x => `<span><i class="bi bi-dash"></i> ${escapeHtml(x)}</span>`).join('')}
-          </div>` : ''}
-          ${renderRecommendationsBlock(a)}
-          ${['APPLIED','ATS_SCREENING','UNDER_REVIEW','SHORTLISTED','INTERVIEW'].includes(a.status) ? `<div class="action-row mt-3"><button class="btn btn-sm btn-outline-danger" onclick="withdrawApplication(${Number(a.id)})">Withdraw</button></div>` : ''}
-        </div>`;
-    }).join('');
 }
-
-async function withdrawApplication(id) {
-    if (!confirm('Withdraw this application?')) return;
-
-    const r = await api('/api/applications/' + id + '/withdraw', {method:'POST'});
-    if (r.ok) {
-        showToast('Application withdrawn.', 'success');
-        loadApplications();
-    } else {
-        const j = await r.json().catch(() => ({}));
-        showToast(j.message || 'Unable to withdraw application.', 'error');
-    }
-}
-
 loadJobs();
 
 </script>

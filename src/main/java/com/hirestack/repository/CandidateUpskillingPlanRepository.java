@@ -13,4 +13,5 @@ public interface CandidateUpskillingPlanRepository extends JpaRepository<Candida
             Long employeeId, LocalDateTime now);
     List<CandidateUpskillingPlan> findByEmployeeIdOrderByRejectedAtDesc(Long employeeId);
     void deleteByApplicationId(Long applicationId);
+    List<CandidateUpskillingPlan> findByApplicationIdIn(java.util.Collection<Long> applicationIds);
 }
