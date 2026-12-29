@@ -51,6 +51,32 @@ public class EmailService {
         this.jobs = jobs;
     }
 
+    @Async("emailTaskExecutor")
+    public void sendRegistrationOtpAsync(String to, String name, String otp) {
+        String html = """
+                <!DOCTYPE html>
+                <html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
+                <body style="margin:0;padding:24px;background:#f4f6f8;font-family:Arial,Helvetica,sans-serif;color:#1f2937;">
+                  <table width="100%%" cellpadding="0" cellspacing="0" border="0"><tr><td align="center">
+                    <table width="100%%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;background:#ffffff;border:1px solid #e5e7eb;">
+                      <tr><td style="padding:32px;">
+                        <h1 style="margin:0 0 18px;font-size:22px;color:#111827;">Verify your email</h1>
+                        <p style="font-size:14px;line-height:1.6;">Hi %s, enter this code in HireStack to finish creating your account:</p>
+                        <p style="margin:24px 0;padding:16px;background:#f3f6fc;text-align:center;font-size:30px;font-weight:700;letter-spacing:8px;color:#2255d6;">%s</p>
+                        <p style="font-size:13px;color:#6b7280;">This code expires in 10 minutes. If you did not request it, you can ignore this email.</p>
+                      </td></tr>
+                      %s
+                    </table>
+                  </td></tr></table>
+                </body></html>
+                """.formatted(escapeHtml(name), escapeHtml(otp), EmailFooter.MARKER);
+        try {
+            send("REGISTRATION_OTP", to, "Your HireStack email verification code", html);
+        } catch (Exception ex) {
+            System.err.println("Registration OTP email failed for " + to + ": " + ex.getMessage());
+        }
+    }
+
     /**
      * Dispatches the formatted welcome email asynchronously so registration and admin creation respond immediately.
      */

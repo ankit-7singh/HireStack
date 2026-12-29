@@ -58,6 +58,7 @@
       <div id="userBadge" class="user-badge"></div>
     </div>
 
+    <div id="profileLoadError" class="empty hidden mb-3"></div>
     <div class="profile-grid">
       <div class="panel profile-card-sticky">
         <div class="d-flex align-items-center gap-3 mb-3">
@@ -288,18 +289,24 @@ document.getElementById('addCert').addEventListener('click', () => addItem('cert
 });
 
 async function loadProfile() {
-  currentUser = await requireUser();
-  if (!currentUser) return;
-  renderUserBadge(currentUser);
-  setupSidebarRoleLinks?.(currentUser);
-
-  const r = await api('/api/profile');
-  if (r.status === 403) {
-    document.getElementById('profileForm').innerHTML = '<div class="empty">Employee profile access is required.</div>';
-    return;
-  }
-  if (r.ok) {
+  const loadError = document.getElementById('profileLoadError');
+  try {
+    const r = await api('/api/profile');
+    if (r.status === 401) {
+      window.location.href = '/login.html';
+      return;
+    }
+    if (!r.ok) {
+      loadError.classList.remove('hidden');
+      loadError.textContent = r.status >= 500
+        ? 'HireStack is temporarily unavailable. Please reload your profile shortly.'
+        : 'Employee profile access is required.';
+      return;
+    }
     const p = await r.json();
+    currentUser = {name:p.name, email:p.email, countryCode:p.countryCode, phoneNumber:p.phoneNumber, roles:['EMPLOYEE']};
+    renderUserBadge(currentUser);
+    setupSidebarRoleLinks(currentUser);
     document.getElementById('fullName').value = p.name || p.fullName || currentUser.name || '';
     document.getElementById('countryCode').value = p.countryCode || currentUser.countryCode || '';
     document.getElementById('phoneNumber').value = p.phoneNumber || currentUser.phoneNumber || '';
@@ -316,6 +323,9 @@ async function loadProfile() {
     state.education = parseArray(p.educationJson);
     state.certs = parseArray(p.certificationsJson);
     renderAll();
+  } catch {
+    loadError.classList.remove('hidden');
+    loadError.textContent = 'Could not reach HireStack. Check your connection and reload your profile.';
   }
   updateSummary();
 }

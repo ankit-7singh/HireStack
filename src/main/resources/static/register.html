@@ -6,6 +6,11 @@
 <link rel="stylesheet" href="/webjars/bootstrap/5.3.3/css/bootstrap.min.css">
 <link rel="stylesheet" href="/webjars/bootstrap-icons/1.11.3/font/bootstrap-icons.css">
 <link rel="stylesheet" href="/css/theme.css">
+<style>
+  .registration-otp-boxes{display:flex;gap:9px;margin-top:6px}
+  .registration-otp-digit{flex:1 1 0;min-width:0;max-width:48px;height:50px;padding:0!important;text-align:center;font-size:21px;font-weight:700;letter-spacing:0}
+  @media(max-width:380px){.registration-otp-boxes{gap:6px}.registration-otp-digit{height:46px;font-size:19px}}
+</style>
 </head>
 <body class="auth-page">
 <div class="auth-shell">
@@ -45,13 +50,26 @@
             <option value="+61">Australia +61</option>
           </select>
         </div>
-        <div><label for="phone">Phone number</label><input id="phone" inputmode="numeric" autocomplete="tel" required placeholder="9876543210"></div>
+        <div><label for="phone">Phone number</label><input id="phone" name="phoneNumber" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="15" pattern="[0-9]{7,15}" required placeholder="9876543210"></div>
       </div>
       <div class="two">
         <div><label for="password">Password</label><input id="password" type="password" minlength="8" autocomplete="new-password" required placeholder="At least 8 characters"></div>
         <div><label for="confirm">Confirm password</label><input id="confirm" type="password" minlength="8" autocomplete="new-password" required placeholder="Repeat password"></div>
       </div>
-      <button class="btn btn-primary w-100 mt-3" type="submit">Create account <i class="bi bi-arrow-right"></i></button>
+      <div id="registrationOtpStep" class="hidden mt-3">
+        <label for="registrationOtpDigit1">Email verification code</label>
+        <div class="registration-otp-boxes" role="group" aria-label="Six-digit email verification code">
+          <input id="registrationOtpDigit1" class="form-control registration-otp-digit" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" aria-label="Code digit 1">
+          <input class="form-control registration-otp-digit" type="text" inputmode="numeric" maxlength="1" pattern="[0-9]" aria-label="Code digit 2">
+          <input class="form-control registration-otp-digit" type="text" inputmode="numeric" maxlength="1" pattern="[0-9]" aria-label="Code digit 3">
+          <input class="form-control registration-otp-digit" type="text" inputmode="numeric" maxlength="1" pattern="[0-9]" aria-label="Code digit 4">
+          <input class="form-control registration-otp-digit" type="text" inputmode="numeric" maxlength="1" pattern="[0-9]" aria-label="Code digit 5">
+          <input class="form-control registration-otp-digit" type="text" inputmode="numeric" maxlength="1" pattern="[0-9]" aria-label="Code digit 6">
+        </div>
+        <div class="form-text">The code expires in 10 minutes.</div>
+        <button id="resendRegistrationOtp" class="btn btn-link px-0" type="button" disabled>Resend code (wait 60 seconds)</button>
+      </div>
+      <button id="registerSubmit" class="btn btn-primary w-100 mt-3" type="submit">Create account <i class="bi bi-arrow-right"></i></button>
       <div id="msg" class="form-msg"></div>
     </form>
     <p class="switch">Already have an account? <a href="/login.html">Sign in</a></p>

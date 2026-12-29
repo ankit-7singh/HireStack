@@ -10,6 +10,7 @@ import com.hirestack.service.AuditService;
 import com.hirestack.service.EmailService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -57,28 +58,49 @@ public class AuthController {
             @Valid @RequestBody RegisterRequest request) {
 
         try {
-            User user = auth.register(request);
-
-            try {
-                email.notifyAccountCreated(user, "EMPLOYEE", false);
-            } catch (Exception ex) {
-                System.err.println("Account registered, but welcome email failed: " + ex.getMessage());
-            }
-
-            return ResponseEntity
-                    .status(HttpStatus.CREATED)
-                    .body(Map.of(
-                            "id", user.getId(),
-                            "email", user.getEmail(),
-                            "role", "EMPLOYEE"
-                    ));
+            auth.requestRegistrationOtp(request);
+            return ResponseEntity.accepted().body(Map.of(
+                    "message", "A verification code has been sent to your email. Enter it to create your account."
+            ));
 
         } catch (IllegalArgumentException e) {
-
             return ResponseEntity
                     .badRequest()
                     .body(Map.of("message", e.getMessage()));
+        } catch (RuntimeException e) {
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                    .body(Map.of("message", "Unable to send the verification code right now. Please try again."));
         }
+    }
+
+    @org.springframework.web.bind.annotation.ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<?> invalidRegistration(MethodArgumentNotValidException exception) {
+        String message = exception.getBindingResult().getFieldErrors().stream()
+                .map(error -> error.getDefaultMessage())
+                .filter(value -> value != null && !value.isBlank())
+                .findFirst()
+                .orElse("Please check the registration details and try again.");
+        return ResponseEntity.badRequest().body(Map.of("message", message));
+    }
+
+    @PostMapping("/verify-registration")
+    public ResponseEntity<?> verifyRegistration(@RequestBody Map<String, String> request) {
+        AuthService.RegistrationVerification verification = auth.verifyRegistrationOtp(
+                request.get("email"),
+                request.get("otp")
+        );
+        if (!verification.verified()) {
+            return ResponseEntity.badRequest().body(Map.of("message", verification.message()));
+        }
+
+        User user = verification.user();
+        email.notifyAccountCreatedAsync(user, "EMPLOYEE", false);
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(Map.of(
+                "id", user.getId(),
+                "email", user.getEmail(),
+                "role", "EMPLOYEE"
+        ));
     }
 
     @PostMapping("/login")

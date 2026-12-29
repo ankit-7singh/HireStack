@@ -43,7 +43,8 @@ public class ProfileController {
     @GetMapping
     @PreAuthorize("hasRole('EMPLOYEE')")
     public Object get(Authentication authentication) {
-        return service.get(current.require(authentication).getId());
+        User user = current.require(authentication);
+        return CandidateProfileResponse.of(user, service.get(user.getId()));
     }
 
     @PutMapping
