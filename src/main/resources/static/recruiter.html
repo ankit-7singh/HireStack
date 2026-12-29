@@ -623,7 +623,7 @@
               <p class="mb-1"><strong>Email:</strong> ${escapeHtml(a.employeeEmail || 'Not available')}</p>
               <p class="mb-0"><strong>Phone:</strong> ${escapeHtml(a.employeePhone || 'Not available')}</p>
               <p>
-                Application #${escapeHtml(a.id)} · CV #${escapeHtml(a.cvId)} ·
+                Application #${escapeHtml(a.id)} · CV ${escapeHtml(a.cvFilename || 'removed')} ·
                 ${a.appliedAt ? new Date(a.appliedAt).toLocaleString() : ''}
               </p>
             </div>
@@ -645,6 +645,8 @@
               onclick="openCandidateProfile(${candidateUserId ? Number(candidateUserId) : 'null'})">
               <i class="bi bi-person-lines-fill"></i> View profile
             </button>
+
+            ${a.cvId != null ? `<a class="btn btn-sm btn-outline-primary" target="_blank" rel="noopener noreferrer" href="/api/applications/${Number(a.id)}/cv"><i class="bi bi-file-earmark-pdf"></i> View CV</a>` : '<span class="small-muted">CV was removed by candidate</span>'}
 
             <select class="form-select form-select-sm" style="max-width:190px" id="status-${a.id}">
               ${['APPLIED','ATS_SCREENING','UNDER_REVIEW','SHORTLISTED','INTERVIEW','SELECTED','REJECTED']

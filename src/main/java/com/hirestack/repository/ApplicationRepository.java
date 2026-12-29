@@ -11,5 +11,6 @@ public interface ApplicationRepository extends JpaRepository<Application, Long> 
     List<Application> findByEmployeeIdOrderByAppliedAtDesc(Long employeeId);
     List<Application> findByJobIdOrderByAppliedAtDesc(Long jobId);
     boolean existsByJobIdAndEmployeeId(Long jobId, Long employeeId);
+    List<Application> findByCvId(Long cvId);
     long countByEmployeeIdAndStatus(Long employeeId, String status);
 }

@@ -36,4 +36,10 @@ public class CvController {
         return ResponseEntity.ok().contentType(MediaType.APPLICATION_PDF)
                 .body(service.read(current.require(a).getId(), id));
     }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> delete(@PathVariable Long id, Authentication a) throws Exception {
+        service.delete(current.require(a).getId(), id);
+        return ResponseEntity.noContent().build();
+    }
 }

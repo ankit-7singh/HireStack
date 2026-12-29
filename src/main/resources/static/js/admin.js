@@ -738,12 +738,18 @@ async function loadAdminApplications() {
             a.employeeId ?? a.userId ?? a.candidateId ?? a.applicantId ?? null;
 
         let cooldownBadge = '<span class="badge-status success">Eligible</span>';
-        if (a.inCooldown && a.cooldownUntil) {
-            const untilDate = new Date(a.cooldownUntil);
+        if (a.inCooldown && (a.nextEligibleAt || a.cooldownUntil)) {
+            const rawUntil = a.nextEligibleAt || a.cooldownUntil;
+            const untilDate = new Date(rawUntil);
             const daysLeft = Math.max(1, Math.ceil((untilDate - new Date()) / 86400000));
-            cooldownBadge = `<span class="badge-status danger">Cooldown until ${untilDate.toLocaleDateString()} (${daysLeft}d left)</span>`;
+            const untilText = Number.isNaN(untilDate.getTime()) ? rawUntil : new Intl.DateTimeFormat('en-IN', {day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit', hour12:true, timeZone:'Asia/Kolkata', timeZoneName:'short'}).format(untilDate);
+            cooldownBadge = `<span class="badge-status danger">Cooldown until ${escapeHtml(untilText)} (${daysLeft}d left)</span>`;
+        } else if (a.cooldownClearedByAdmin) {
+            cooldownBadge = '<span class="badge-status success">Admin cleared</span>';
         } else if (a.cooldownUntil) {
-            cooldownBadge = `<span class="badge-status warning">Cooldown ended (${new Date(a.cooldownUntil).toLocaleDateString()})</span>`;
+            const untilDate = new Date(a.nextEligibleAt || a.cooldownUntil);
+            const untilText = Number.isNaN(untilDate.getTime()) ? a.nextEligibleAt || a.cooldownUntil : new Intl.DateTimeFormat('en-IN', {day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit', hour12:true, timeZone:'Asia/Kolkata', timeZoneName:'short'}).format(untilDate);
+            cooldownBadge = `<span class="badge-status warning">Cooldown ended (${escapeHtml(untilText)})</span>`;
         }
 
         return `
@@ -780,9 +786,7 @@ async function loadAdminApplications() {
                 <button type="button" class="btn btn-sm btn-outline-secondary" onclick="openAdminProfileModal(${candidateUserId ? Number(candidateUserId) : 'null'})">
                     <i class="bi bi-person-lines-fill"></i> View profile
                 </button>
-                <a class="btn btn-sm btn-outline-primary" target="_blank" href="/api/admin/applications/${Number(a.id)}/cv">
-                    <i class="bi bi-file-earmark-pdf"></i> View CV
-                </a>
+                ${a.cvId != null ? `<a class="btn btn-sm btn-outline-primary" target="_blank" rel="noopener noreferrer" href="/api/admin/applications/${Number(a.id)}/cv"><i class="bi bi-file-earmark-pdf"></i> View CV</a>` : '<span class="small-muted">CV was removed by candidate</span>'}
                 <select class="form-select form-select-sm" style="max-width:180px" id="admin-status-${a.id}">
                     ${['UNDER_REVIEW', 'SHORTLISTED', 'INTERVIEW', 'SELECTED', 'REJECTED'].map(s =>
                         `<option ${s === a.status ? 'selected' : ''}>${s}</option>`).join('')}

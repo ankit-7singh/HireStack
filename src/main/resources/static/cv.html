@@ -79,9 +79,26 @@ async function loadCvs() {
             <strong><i class="bi bi-file-earmark-pdf text-danger"></i> v${escapeHtml(x.version)} · ${escapeHtml(x.originalFilename)}</strong>
             <small>${x.uploadedAt ? new Date(x.uploadedAt).toLocaleString() : ''} · ${x.sizeBytes ? Math.round(x.sizeBytes / 1024) + ' KB' : ''}</small>
           </div>
-          <a class="btn btn-sm btn-outline-primary" href="/api/cvs/${encodeURIComponent(x.id)}/download"><i class="bi bi-download"></i> Download</a>
+          <div class="d-flex gap-2">
+            <a class="btn btn-sm btn-outline-primary" href="/api/cvs/${encodeURIComponent(x.id)}/download"><i class="bi bi-download"></i> Download</a>
+            <button type="button" class="btn btn-sm btn-outline-danger" onclick="deleteCv(${Number(x.id)}, this)" aria-label="Delete ${escapeHtml(x.originalFilename)}" title="Delete CV"><i class="bi bi-trash"></i> Delete</button>
+          </div>
         </div>
     `).join('') || '<div class="empty"><i class="bi bi-file-earmark-pdf"></i>No CV uploaded yet.<br><span class="small-muted">Upload a PDF above before applying to jobs.</span></div>';
+}
+
+async function deleteCv(id, button) {
+    if (!confirm('Delete this CV? CVs used by active applications cannot be deleted.')) return;
+    button.disabled = true;
+    const r = await api('/api/cvs/' + encodeURIComponent(id), {method:'DELETE'});
+    if (r.ok) {
+        showToast('CV deleted.', 'success');
+        await loadCvs();
+        return;
+    }
+    const body = await r.json().catch(() => ({}));
+    showToast(body.message || 'Unable to delete CV.', 'error');
+    button.disabled = false;
 }
 
 document.getElementById('cvForm').onsubmit = async e => {

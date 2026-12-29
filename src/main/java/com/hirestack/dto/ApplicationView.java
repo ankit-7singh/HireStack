@@ -29,9 +29,14 @@ public record ApplicationView(
         Integer rejectionCount,
         LocalDateTime rejectedAt,
         LocalDateTime cooldownUntil,
+        String nextEligibleAt,
         boolean inCooldown,
+        boolean cooldownClearedByAdmin,
+        boolean canReapply,
         String aiFeedback,
         String roadmapText,
         String youtubeLinksJson,
-        String certificationsJson) {
+        String certificationsJson,
+        List<ApplicationAttemptView> previousAttempts,
+        List<ApplicationStatusHistoryView> statusHistory) {
 }

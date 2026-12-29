@@ -17,8 +17,10 @@ public class Application {
     Long jobId;
     @Column(name = "employee_id", nullable = false)
     Long employeeId;
-    @Column(name = "cv_id", nullable = false)
+    @Column(name = "cv_id")
     Long cvId;
+    @Column(name = "cv_filename_snapshot")
+    String cvFilenameSnapshot;
     @Column(columnDefinition = "TEXT")
     String coverLetter;
     LocalDate availableFrom;
@@ -33,6 +35,8 @@ public class Application {
     String atsMissingSkills = "[]";
     @Column(columnDefinition = "TEXT")
     String recruiterRemarks;
+    @Column(name = "cooldown_cleared_by_admin", nullable = false)
+    boolean cooldownClearedByAdmin = false;
     LocalDateTime appliedAt, updatedAt;
 
     @PrePersist
@@ -72,6 +76,9 @@ public class Application {
     public void setCvId(Long v) {
         cvId = v;
     }
+
+    public String getCvFilenameSnapshot() { return cvFilenameSnapshot; }
+    public void setCvFilenameSnapshot(String value) { cvFilenameSnapshot = value; }
 
     public String getCoverLetter() {
         return coverLetter;
@@ -136,4 +143,8 @@ public class Application {
     public LocalDateTime getUpdatedAt() {
         return updatedAt;
     }
+
+    public void setAppliedAt(LocalDateTime value) { appliedAt = value; }
+    public boolean isCooldownClearedByAdmin() { return cooldownClearedByAdmin; }
+    public void setCooldownClearedByAdmin(boolean value) { cooldownClearedByAdmin = value; }
 }

@@ -4,23 +4,23 @@ package com.hirestack.service;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.hirestack.dto.ApplicationView;
+import com.hirestack.dto.ApplicationAttemptView;
+import com.hirestack.dto.ApplicationStatusHistoryView;
 import com.hirestack.dto.InterviewView;
 import com.hirestack.entity.*;
 import com.hirestack.repository.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 @Service
 public class ApplicationService {
-    private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd MMM yyyy");
 
     private final ApplicationRepository apps;
+    private final ApplicationAttemptRepository attempts;
     private final JobPostingRepository jobs;
     private final CvRepository cvs;
     private final UserRepository users;
@@ -36,6 +36,7 @@ public class ApplicationService {
 
     public ApplicationService(
             ApplicationRepository apps,
+            ApplicationAttemptRepository attempts,
             JobPostingRepository jobs,
             CvRepository cvs,
             UserRepository users,
@@ -48,6 +49,7 @@ public class ApplicationService {
             SystemSettingRepository settings,
             AiUpskillingService aiUpskilling) {
         this.apps = apps;
+        this.attempts = attempts;
         this.jobs = jobs;
         this.cvs = cvs;
         this.users = users;
@@ -108,37 +110,41 @@ public class ApplicationService {
             throw new IllegalArgumentException("Application deadline has passed");
         }
 
-        boolean hasActiveApplication = apps.findByEmployeeIdOrderByAppliedAtDesc(employeeId)
-                .stream()
-                .anyMatch(existing -> existing.getJobId().equals(jobId)
-                        && !Set.of("REJECTED", "WITHDRAWN").contains(existing.getStatus()));
-        if (hasActiveApplication) {
+        Application existing = apps.findByEmployeeIdOrderByAppliedAtDesc(employeeId).stream()
+                .filter(candidate -> candidate.getJobId().equals(jobId)).findFirst().orElse(null);
+        if (existing != null && !Set.of("REJECTED", "WITHDRAWN").contains(existing.getStatus())) {
             throw new IllegalArgumentException("You already applied for this job");
         }
 
         LocalDateTime now = LocalDateTime.now();
-        Optional<CandidateUpskillingPlan> activeCooldown = upskillingPlans
-                .findTopByEmployeeIdAndCooldownUntilAfterOrderByCooldownUntilDesc(employeeId, now);
-
-        if (activeCooldown.isPresent()) {
-            LocalDateTime until = activeCooldown.get().getCooldownUntil();
-            long remainingDays = Math.max(1, Duration.between(now, until).toDays() + 1);
+        CandidateUpskillingPlan priorPlan = existing == null ? null
+                : upskillingPlans.findByApplicationId(existing.getId()).orElse(null);
+        LocalDateTime cooldownUntil = priorPlan == null ? null : priorPlan.getCooldownUntil();
+        if (existing != null && "REJECTED".equals(existing.getStatus())
+                && !existing.isCooldownClearedByAdmin() && cooldownUntil != null && now.isBefore(cooldownUntil)) {
             throw new IllegalArgumentException(
-                    "Your profile is currently in an upskilling cooldown period (" + remainingDays
-                            + " day(s) remaining). You will be eligible to re-apply on "
-                            + until.format(DATE_FMT) + ".");
+                    "Re-apply is available on " + cooldownUntil + ".");
         }
 
         Cv cv = cvs.findByIdAndEmployeeId(cvId, employeeId)
                 .orElseThrow(() -> new NoSuchElementException("CV not found"));
 
-        Application a = new Application();
+        Application a = existing == null ? new Application() : existing;
+        String priorStatus = existing == null ? null : existing.getStatus();
+        if (existing != null) {
+            archiveAttempt(existing);
+            interviews.deleteByApplicationId(existing.getId());
+            a.setAppliedAt(now);
+            a.setRecruiterRemarks(null);
+            a.setCooldownClearedByAdmin(false);
+        }
         a.setJobId(jobId);
         a.setEmployeeId(employeeId);
         a.setCvId(cvId);
+        a.setCvFilenameSnapshot(cv.getOriginalFilename());
         a.setCoverLetter(coverLetter);
         a.setAvailableFrom(availableFrom);
-        a.setStatus("ATS_SCREENING");
+        a.setStatus("APPLIED");
 
         AtsService.Result result = ats.score(cv, job);
         a.setAtsScore(result.score());
@@ -151,7 +157,13 @@ public class ApplicationService {
         }
 
         Application saved = apps.save(a);
-        addHistory(saved, null, "ATS_SCREENING", employeeId,
+        if (existing != null) {
+            addHistory(saved, priorStatus, "ATS_SCREENING", employeeId,
+                    "Candidate re-applied after eligibility was restored");
+        }
+        saved.setStatus("ATS_SCREENING");
+        saved = apps.save(saved);
+        if (existing == null) addHistory(saved, null, "ATS_SCREENING", employeeId,
                 "Application submitted and ATS screening completed");
 
         if (result.qualifies()) {
@@ -183,15 +195,12 @@ public class ApplicationService {
     @Transactional
     public ApplicationView clearCooldown(Long applicationId, Long adminId) {
         Application app = application(applicationId);
-        List<CandidateUpskillingPlan> plans = upskillingPlans
-                .findByEmployeeIdOrderByRejectedAtDesc(app.getEmployeeId());
-        LocalDateTime now = LocalDateTime.now();
-        for (CandidateUpskillingPlan plan : plans) {
-            if (plan.getCooldownUntil() != null && plan.getCooldownUntil().isAfter(now)) {
-                plan.setCooldownUntil(null);
-                upskillingPlans.save(plan);
-            }
-        }
+        app.setCooldownClearedByAdmin(true);
+        apps.save(app);
+        upskillingPlans.findByApplicationId(app.getId()).ifPresent(plan -> {
+            plan.setCooldownUntil(null);
+            upskillingPlans.save(plan);
+        });
         audit.log(adminId, "COOLDOWN_CLEARED", "APPLICATION", applicationId,
                 "Administrator manually lifted cooldown for candidate #" + app.getEmployeeId());
         return view(app);
@@ -305,6 +314,8 @@ public class ApplicationService {
         addHistory(saved, from, to, actor, note);
 
         if ("REJECTED".equals(to)) {
+            a.setCooldownClearedByAdmin(false);
+            apps.save(a);
             CandidateUpskillingPlan plan = createOrUpdateUpskillingPlan(saved);
             if (sendEmail) {
                 email.notifyAiRejection(saved, plan, settingDouble("ats.pass_threshold", 60.0));
@@ -324,20 +335,18 @@ public class ApplicationService {
         int longDays = settingInt("cooldown.long_days", 90);
         double passThreshold = settingDouble("ats.pass_threshold", 60.0);
 
-        int rejectionCount = (int) Math.max(1,
-                apps.countByEmployeeIdAndStatus(app.getEmployeeId(), "REJECTED"));
-        int cooldownDays = rejectionCount >= threshold ? longDays : shortDays;
-
         JobPosting job = jobs.findById(app.getJobId()).orElse(null);
         double score = app.getAtsScore() != null ? app.getAtsScore().doubleValue() : 0.0;
         List<String> missingSkills = parseList(app.getAtsMissingSkills());
 
-        AiUpskillingService.GeneratedPlan generated = aiUpskilling.generatePlan(
-                job, score, passThreshold, missingSkills, rejectionCount, cooldownDays);
-
         LocalDateTime now = LocalDateTime.now();
         CandidateUpskillingPlan plan = upskillingPlans.findByApplicationId(app.getId())
                 .orElseGet(CandidateUpskillingPlan::new);
+        int rejectionCount = plan.getId() == null ? 1
+                : (plan.getRejectionCount() == null ? 1 : plan.getRejectionCount() + 1);
+        int cooldownDays = rejectionCount >= threshold ? longDays : shortDays;
+        AiUpskillingService.GeneratedPlan generated = aiUpskilling.generatePlan(
+                job, score, passThreshold, missingSkills, rejectionCount, cooldownDays);
 
         plan.setApplicationId(app.getId());
         plan.setEmployeeId(app.getEmployeeId());
@@ -410,7 +419,7 @@ public class ApplicationService {
     private ApplicationView view(Application a) {
         JobPosting job = jobs.findById(a.getJobId()).orElse(null);
         User employee = users.findById(a.getEmployeeId()).orElse(null);
-        Cv cv = cvs.findById(a.getCvId()).orElse(null);
+        Cv cv = a.getCvId() == null ? null : cvs.findById(a.getCvId()).orElse(null);
 
         List<InterviewView> ivs = interviews.findByApplicationIdOrderByScheduledAtAsc(a.getId()).stream()
                 .map(i -> new InterviewView(i.getId(), i.getScheduledAt(), i.getMode(),
@@ -418,20 +427,31 @@ public class ApplicationService {
                 .toList();
 
         CandidateUpskillingPlan plan = upskillingPlans.findByApplicationId(a.getId()).orElse(null);
-        int totalRejections = (int) apps.countByEmployeeIdAndStatus(a.getEmployeeId(), "REJECTED");
+        List<ApplicationAttemptView> previousAttempts = attempts
+                .findByApplicationIdOrderByAttemptNumberDesc(a.getId()).stream()
+                .map(attempt -> new ApplicationAttemptView(
+                        attempt.getAttemptNumber(), attempt.getStatus(), attempt.getAtsScore(),
+                        attempt.getAtsMatchedSkills(), attempt.getAtsMissingSkills(), attempt.getCvFilename(),
+                        attempt.getAppliedAt(), attempt.getUpdatedAt(), attempt.getRecruiterRemarks(),
+                        attempt.getCooldownUntil()))
+                .toList();
+        List<ApplicationStatusHistoryView> statusHistory = history
+                .findByApplicationIdOrderByChangedAtAsc(a.getId()).stream()
+                .map(item -> new ApplicationStatusHistoryView(item.getFromStatus(), item.getToStatus(),
+                        item.getNote(), item.getChangedAt()))
+                .toList();
+        int totalRejections = plan != null && plan.getRejectionCount() != null
+                ? plan.getRejectionCount()
+                : (int) apps.countByEmployeeIdAndStatus(a.getEmployeeId(), "REJECTED");
 
         LocalDateTime now = LocalDateTime.now();
         LocalDateTime rejectedAt = plan != null ? plan.getRejectedAt()
                 : ("REJECTED".equals(a.getStatus()) ? a.getUpdatedAt() : null);
         LocalDateTime cooldownUntil = plan != null ? plan.getCooldownUntil() : null;
 
-        if (cooldownUntil == null) {
-            cooldownUntil = upskillingPlans
-                    .findTopByEmployeeIdAndCooldownUntilAfterOrderByCooldownUntilDesc(a.getEmployeeId(), now)
-                    .map(CandidateUpskillingPlan::getCooldownUntil)
-                    .orElse(null);
-        }
-        boolean inCooldown = cooldownUntil != null && cooldownUntil.isAfter(now);
+        boolean inCooldown = "REJECTED".equals(a.getStatus()) && !a.isCooldownClearedByAdmin()
+                && cooldownUntil != null && cooldownUntil.isAfter(now);
+        boolean canReapply = "REJECTED".equals(a.getStatus()) && !inCooldown;
 
         return new ApplicationView(
                 a.getId(),
@@ -445,7 +465,8 @@ public class ApplicationService {
                         : ((employee.getCountryCode() == null ? "" : employee.getCountryCode() + " ")
                                 + (employee.getPhoneNumber() == null ? "" : employee.getPhoneNumber())).trim(),
                 a.getCvId(),
-                cv == null ? "CV" : cv.getOriginalFilename(),
+                cv != null ? cv.getOriginalFilename()
+                        : (a.getCvFilenameSnapshot() == null ? "CV" : a.getCvFilenameSnapshot()),
                 a.getCoverLetter(),
                 a.getAvailableFrom(),
                 a.getStatus(),
@@ -459,10 +480,34 @@ public class ApplicationService {
                 totalRejections,
                 rejectedAt,
                 cooldownUntil,
+                cooldownUntil == null ? null : cooldownUntil.atOffset(java.time.ZoneOffset.ofHoursMinutes(5, 30)).toString(),
                 inCooldown,
+                a.isCooldownClearedByAdmin(),
+                canReapply,
                 plan != null ? plan.getAiFeedback() : null,
                 plan != null ? plan.getRoadmapText() : null,
                 plan != null ? plan.getYoutubeLinksJson() : "[]",
-                plan != null ? plan.getCertificationsJson() : "[]");
+                plan != null ? plan.getCertificationsJson() : "[]",
+                previousAttempts,
+                statusHistory);
+    }
+
+    private void archiveAttempt(Application application) {
+        ApplicationAttempt attempt = new ApplicationAttempt();
+        attempt.setApplicationId(application.getId());
+        attempt.setAttemptNumber((int) attempts.countByApplicationId(application.getId()) + 1);
+        attempt.setStatus(application.getStatus());
+        attempt.setAtsScore(application.getAtsScore());
+        attempt.setAtsMatchedSkills(application.getAtsMatchedSkills());
+        attempt.setAtsMissingSkills(application.getAtsMissingSkills());
+        attempt.setCvFilename(application.getCvId() == null ? application.getCvFilenameSnapshot()
+                : cvs.findById(application.getCvId()).map(Cv::getOriginalFilename)
+                        .orElse(application.getCvFilenameSnapshot()));
+        attempt.setAppliedAt(application.getAppliedAt());
+        attempt.setUpdatedAt(application.getUpdatedAt());
+        attempt.setRecruiterRemarks(application.getRecruiterRemarks());
+        upskillingPlans.findByApplicationId(application.getId())
+                .map(CandidateUpskillingPlan::getCooldownUntil).ifPresent(attempt::setCooldownUntil);
+        attempts.save(attempt);
     }
 }
