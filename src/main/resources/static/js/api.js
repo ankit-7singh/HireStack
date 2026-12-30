@@ -56,7 +56,7 @@ async function api(url, options = {}) {
 
 async function requireUser() {
     try {
-        const response = await api('/api/auth/me');
+        const response = await api('/api/auth/me', { cache: 'no-store' });
 
         if (response.status === 401) {
             window.location.href = '/login.html';
@@ -114,8 +114,10 @@ function setupSidebarRoleLinks(user) {
         const requiredRole = link.dataset.roleLink;
 
         if (roles.includes(requiredRole)) {
+            link.hidden = false;
             link.style.display = '';
         } else {
+            link.hidden = true;
             link.style.display = 'none';
         }
     });
@@ -150,7 +152,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     try {
-        const response = await api('/api/auth/me');
+        const response = await api('/api/auth/me', { cache: 'no-store' });
 
         if (!response.ok) {
             return;

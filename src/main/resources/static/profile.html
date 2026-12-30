@@ -37,11 +37,11 @@
       <a class="active" href="/profile.html"><i class="bi bi-person"></i><span>Profile</span></a>
       <a href="/cv.html"><i class="bi bi-file-earmark-pdf"></i><span>CV</span></a>
       <a href="/jobs.html"><i class="bi bi-briefcase"></i><span>Jobs</span></a>
-      <a href="/applications.html" data-role-link="EMPLOYEE"><i class="bi bi-send-check"></i><span>My Applications</span></a>
-      <a href="/recruiter.html" data-role-link="RECRUITER"><i class="bi bi-briefcase"></i><span>My Jobs</span></a>
-      <a href="/create-job.html" data-role-link="RECRUITER"><i class="bi bi-plus-circle"></i><span>Create Job</span></a>
-      <a href="/recruiter-applications.html" data-role-link="RECRUITER"><i class="bi bi-people"></i><span>Applications</span></a>
-      <a href="/admin.html" data-role-link="ADMIN"><i class="bi bi-shield-lock"></i><span>Admin</span></a>
+      <a href="/applications.html" data-role-link="EMPLOYEE" hidden><i class="bi bi-send-check"></i><span>My Applications</span></a>
+      <a href="/recruiter.html" data-role-link="RECRUITER" hidden><i class="bi bi-briefcase"></i><span>My Jobs</span></a>
+      <a href="/create-job.html" data-role-link="RECRUITER" hidden><i class="bi bi-plus-circle"></i><span>Create Job</span></a>
+      <a href="/recruiter-applications.html" data-role-link="RECRUITER" hidden><i class="bi bi-people"></i><span>Applications</span></a>
+      <a href="/admin.html" data-role-link="ADMIN" hidden><i class="bi bi-shield-lock"></i><span>Admin</span></a>
     </nav>
     <div class="sidebar-bottom">
       <button type="button" onclick="logout()"><i class="bi bi-box-arrow-right"></i><span>Sign out</span></button>
@@ -187,7 +187,7 @@
   </main>
 </div>
 
-<script src="/js/api.js"></script>
+<script src="/js/api.js?v=role-nav-2"></script>
 <script>
 const state = { skills: [], previous: [], education: [], certs: [] };
 let currentUser = null;
