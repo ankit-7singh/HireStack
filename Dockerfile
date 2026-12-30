@@ -8,7 +8,7 @@ RUN mvn -B -q clean package -DskipTests
 FROM eclipse-temurin:21-jre
 WORKDIR /app
 ENV PORT=8080
-RUN useradd --system --uid 10001 --create-home appuser \
+RUN useradd --system --create-home appuser \
     && mkdir -p /app/uploads/cvs \
     && chown -R appuser:appuser /app
 COPY --from=build --chown=appuser:appuser /workspace/target/hirestack-*.jar /app/app.jar
