@@ -931,9 +931,14 @@ function auditQuery() {
             'auditEntity'
         )?.value;
 
-    const account =
+    const accountEmail =
         document.getElementById(
-            'auditAccount'
+            'auditAccountEmail'
+        )?.value;
+
+    const accountMatch =
+        document.getElementById(
+            'auditAccountMatch'
         )?.value;
 
     const from =
@@ -954,11 +959,9 @@ function auditQuery() {
         params.set('entityType', entity);
     }
 
-    if (account) {
-        params.set(
-            'accountId',
-            account
-        );
+    if (accountEmail?.trim()) {
+        params.set('accountEmail', accountEmail.trim());
+        params.set('accountMatch', accountMatch || 'EQUALS');
     }
 
     if (from) {
@@ -973,53 +976,60 @@ function auditQuery() {
 }
 
 
-async function loadAuditAccounts() {
-    const select = document.getElementById('auditAccount');
-    if (!select) return;
+let auditPage = 0;
+let auditHasMore = false;
+let auditLoading = false;
+let auditRequestId = 0;
+let legacyAuditItems = null;
 
-    try {
-        const response = await api('/api/admin/users');
-        if (!response.ok) {
-            throw new Error(`Account filters could not be loaded (HTTP ${response.status}).`);
-        }
-
-        const users = await response.json();
-        if (!Array.isArray(users)) {
-            throw new Error('The account filter response was not a list.');
-        }
-
-        select.innerHTML = '<option value="">All accounts</option>' + users.map(user => `
-            <option value="${Number(user.id)}">
-                ${escapeHtml(user.name || user.email || 'Account')} - ${escapeHtml(user.email || '')}
-            </option>
-        `).join('');
-    } catch (error) {
-        console.error('Unable to load audit account filters:', error);
-        select.innerHTML = '<option value="">All accounts</option>';
-    }
-}
-
-
-async function loadAdminAudit() {
+async function loadAdminAudit(append = false) {
     const el = document.getElementById('audit');
     if (!el) return;
 
+    if (append && (auditLoading || !auditHasMore)) return;
+    const requestId = ++auditRequestId;
+    const requestedPage = append ? auditPage + 1 : 0;
+    if (!append) {
+        auditPage = 0;
+        auditHasMore = false;
+        legacyAuditItems = null;
+        el.innerHTML = '<div class="empty">Loading audit activity...</div>';
+    }
+
     const query = auditQuery();
-    const url = '/api/admin/audit' + (query.toString() ? '?' + query.toString() : '');
-    el.innerHTML = '<div class="empty">Loading audit activity...</div>';
+    query.set('page', String(requestedPage));
+    const url = '/api/admin/audit?' + query.toString();
+    auditLoading = true;
 
     try {
-        const response = await api(url);
-        if (!response.ok) {
-            throw new Error(`Audit activity could not be loaded (HTTP ${response.status}).`);
+        let result;
+        if (append && legacyAuditItems) {
+            result = legacyAuditItems;
+        } else {
+            const response = await api(url);
+            if (!response.ok) {
+                const errorBody = await response.json().catch(() => null);
+                throw new Error(errorBody?.message || `Audit activity could not be loaded (HTTP ${response.status}).`);
+            }
+            result = await response.json();
         }
 
-        const items = await response.json();
-        if (!Array.isArray(items)) {
-            throw new Error('The audit response was not a list.');
+        if (requestId !== auditRequestId) return;
+        let items;
+        if (Array.isArray(result)) {
+            legacyAuditItems = result;
+            const offset = requestedPage * 12;
+            items = result.slice(offset, offset + 12);
+            auditHasMore = offset + items.length < result.length;
+        } else if (result && Array.isArray(result.items) && typeof result.hasMore === 'boolean') {
+            items = result.items;
+            auditHasMore = result.hasMore;
+        } else {
+            throw new Error('The audit response was not a valid page.');
         }
+        auditPage = requestedPage;
 
-        el.innerHTML = items.map(item => `
+        const rows = items.map(item => `
             <div class="list-row">
                 <div class="list-row-main">
                     <strong>${escapeHtml(item.action || 'Activity')}</strong>
@@ -1035,10 +1045,29 @@ async function loadAdminAudit() {
                 </div>
                 <span class="badge-status info">${escapeHtml(item.entityType || 'SYSTEM')}</span>
             </div>
-        `).join('') || '<div class="empty">No audit records found.</div>';
+        `).join('');
+        if (!append && items.length === 0) {
+            el.innerHTML = '<div class="empty">No audit records found.</div>';
+            return;
+        }
+        if (!append) el.innerHTML = '';
+        el.querySelector('.audit-load-more-wrap')?.remove();
+        el.insertAdjacentHTML('beforeend', rows);
+        if (auditHasMore) {
+            el.insertAdjacentHTML('beforeend', '<div class="audit-load-more-wrap text-center py-3"><button class="btn btn-soft btn-sm" onclick="loadAdminAudit(true)">Load more</button></div>');
+        }
     } catch (error) {
+        if (requestId !== auditRequestId) return;
         console.error('Unable to load audit activity:', error);
-        el.innerHTML = `<div class="empty">${escapeHtml(error.message || 'Unable to load audit activity. Please try again.')}</div>`;
+        const message = escapeHtml(error.message || 'Unable to load audit activity. Please try again.');
+        if (append) {
+            el.querySelector('.audit-load-more-wrap')?.remove();
+            el.insertAdjacentHTML('beforeend', `<div class="empty">${message}</div>`);
+        } else {
+            el.innerHTML = `<div class="empty">${message}</div>`;
+        }
+    } finally {
+        if (requestId === auditRequestId) auditLoading = false;
     }
 }
 
