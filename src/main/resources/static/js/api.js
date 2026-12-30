@@ -73,7 +73,10 @@ async function requireUser() {
             return null;
         }
 
-        return await response.json();
+        const user = await response.json();
+        renderUserBadge(user);
+        setupSidebarRoleLinks(user);
+        return user;
     } catch (error) {
         showToast('Could not reach HireStack. Check your connection and try again.', 'error');
         return null;

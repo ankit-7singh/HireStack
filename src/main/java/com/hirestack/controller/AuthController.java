@@ -243,7 +243,8 @@ public class AuthController {
 
     @GetMapping("/me")
     public ResponseEntity<?> me(
-            Authentication authentication) {
+            Authentication authentication,
+            HttpServletRequest request) {
 
         if (authentication == null
                 || !authentication.isAuthenticated()
@@ -251,27 +252,49 @@ public class AuthController {
 
             return ResponseEntity
                     .status(HttpStatus.UNAUTHORIZED)
-                    .body(
-                            Map.of(
-                                    "message",
-                                    "Not authenticated"
-                            )
-                    );
+                    .body(Map.of("message", "Not authenticated"));
         }
 
-        List<String> roles = authentication
-                .getAuthorities()
-                .stream()
-                .map(authority -> authority.getAuthority())
-                .filter(authority -> authority.startsWith("ROLE_"))
-                .map(authority -> authority.substring(5))
-                .toList();
+        User user = users.findByEmail(authentication.getName())
+                .filter(current -> "ACTIVE".equals(current.getStatus()))
+                .orElse(null);
 
-        return ResponseEntity.ok(
-                Map.of(
-                        "email", authentication.getName(),
-                        "roles", roles
-                )
-        );
+        if (user == null) {
+            SecurityContextHolder.clearContext();
+            var session = request.getSession(false);
+            if (session != null) {
+                session.invalidate();
+            }
+            return ResponseEntity
+                    .status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of("message", "Account is no longer active"));
+        }
+
+        List<String> roles = user.getRoles().stream()
+                .map(role -> role.getName())
+                .sorted()
+                .toList();
+        var authorities = roles.stream()
+                .map(role -> new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_" + role))
+                .toList();
+        var refreshedAuthentication = UsernamePasswordAuthenticationToken.authenticated(
+                authentication.getPrincipal(), null, authorities);
+        refreshedAuthentication.setDetails(authentication.getDetails());
+        var context = SecurityContextHolder.createEmptyContext();
+        context.setAuthentication(refreshedAuthentication);
+        SecurityContextHolder.setContext(context);
+
+        var session = request.getSession(false);
+        if (session != null) {
+            session.setAttribute(
+                    HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY,
+                    context);
+        }
+
+        return ResponseEntity.ok(Map.of(
+                "id", user.getId(),
+                "name", user.getName(),
+                "email", user.getEmail(),
+                "roles", roles));
     }
 }
