@@ -76,11 +76,32 @@ async function requireUser() {
         const user = await response.json();
         renderUserBadge(user);
         setupSidebarRoleLinks(user);
+        startSessionRefresh();
         return user;
     } catch (error) {
         showToast('Could not reach HireStack. Check your connection and try again.', 'error');
         return null;
     }
+}
+
+
+function startSessionRefresh() {
+    if (window.hireStackSessionRefresh) {
+        return;
+    }
+
+    window.hireStackSessionRefresh = window.setInterval(() => {
+        if (document.visibilityState !== 'visible') {
+            return;
+        }
+
+        // Keep an actively used page alive without interrupting the user if
+        // the network is temporarily unavailable. Normal API requests will
+        // still report an expired session when the user next takes action.
+        api('/api/auth/me', { cache: 'no-store' }).catch(error => {
+            console.debug('Session refresh request failed:', error);
+        });
+    }, 10 * 60 * 1000);
 }
 
 

@@ -42,7 +42,7 @@ function adminNav(active) {
 function adminSidebar(active) {
     return `
     <aside class="sidebar">
-        <a class="brand" href="/dashboard.html">
+        <a class="brand" href="/">
             <img src="/logo.png"
                  alt="HireStack"
                  class="brand-logo">
@@ -974,149 +974,73 @@ function auditQuery() {
 
 
 async function loadAuditAccounts() {
-
-    const select =
-        document.getElementById(
-            'auditAccount'
-        );
-
+    const select = document.getElementById('auditAccount');
     if (!select) return;
 
-    const r =
-        await api('/api/admin/users');
+    try {
+        const response = await api('/api/admin/users');
+        if (!response.ok) {
+            throw new Error(`Account filters could not be loaded (HTTP ${response.status}).`);
+        }
 
-    if (!r.ok) return;
+        const users = await response.json();
+        if (!Array.isArray(users)) {
+            throw new Error('The account filter response was not a list.');
+        }
 
-    const users =
-        await r.json();
-
-    select.innerHTML =
-        '<option value="">All accounts</option>'
-        +
-        users.map(u => `
-            <option value="${Number(u.id)}">
-                ${escapeHtml(u.name)}
-                — ${escapeHtml(u.email)}
+        select.innerHTML = '<option value="">All accounts</option>' + users.map(user => `
+            <option value="${Number(user.id)}">
+                ${escapeHtml(user.name || user.email || 'Account')} - ${escapeHtml(user.email || '')}
             </option>
         `).join('');
+    } catch (error) {
+        console.error('Unable to load audit account filters:', error);
+        select.innerHTML = '<option value="">All accounts</option>';
+    }
 }
 
 
 async function loadAdminAudit() {
-
-    const el =
-        document.getElementById(
-            'audit'
-        );
-
+    const el = document.getElementById('audit');
     if (!el) return;
 
-    const query =
-        auditQuery();
+    const query = auditQuery();
+    const url = '/api/admin/audit' + (query.toString() ? '?' + query.toString() : '');
+    el.innerHTML = '<div class="empty">Loading audit activity...</div>';
 
-    const url =
-        '/api/admin/audit'
-        + (
-            query.toString()
-            ? '?' + query.toString()
-            : ''
-        );
+    try {
+        const response = await api(url);
+        if (!response.ok) {
+            throw new Error(`Audit activity could not be loaded (HTTP ${response.status}).`);
+        }
 
-    const r =
-        await api(url);
+        const items = await response.json();
+        if (!Array.isArray(items)) {
+            throw new Error('The audit response was not a list.');
+        }
 
-    if (!r.ok) {
-
-        el.innerHTML =
-            '<div class="empty">Unable to load audit activity.</div>';
-
-        return;
-    }
-
-    const items =
-        await r.json();
-
-    el.innerHTML =
-        items.map(x => `
+        el.innerHTML = items.map(item => `
             <div class="list-row">
-
                 <div class="list-row-main">
-
-                    <strong>
-                        ${escapeHtml(
-                            x.action
-                        )}
-                    </strong>
-
+                    <strong>${escapeHtml(item.action || 'Activity')}</strong>
                     <small>
-                        ${
-                            escapeHtml(
-                                x.actorName ||
-                                x.actorEmail ||
-                                'System'
-                            )
-                        }
-
-                        ${
-                            x.actorEmail
-                            ? ' · ' +
-                              escapeHtml(
-                                  x.actorEmail
-                              )
-                            : ''
-                        }
-
+                        ${escapeHtml(item.actorName || item.actorEmail || 'System')}
+                        ${item.actorEmail ? ' · ' + escapeHtml(item.actorEmail) : ''}
                         ·
-
-                        ${
-                            x.affectedAccountName
-                            ? 'Affected: ' +
-                              escapeHtml(
-                                  x.affectedAccountName
-                              )
-                            : ''
-                        }
-
-                        ${
-                            x.affectedAccountEmail
-                            ? ' (' +
-                              escapeHtml(
-                                  x.affectedAccountEmail
-                              ) +
-                              ')'
-                            : ''
-                        }
-
-                        ·
-                        ${escapeHtml(
-                            x.description || ''
-                        )}
-
-                        ·
-                        ${
-                            x.createdAt
-                            ? new Date(
-                                x.createdAt
-                            ).toLocaleString()
-                            : ''
-                        }
+                        ${item.affectedAccountName ? 'Affected: ' + escapeHtml(item.affectedAccountName) : ''}
+                        ${item.affectedAccountEmail ? ' (' + escapeHtml(item.affectedAccountEmail) + ')' : ''}
+                        · ${escapeHtml(item.description || '')}
+                        · ${item.createdAt ? new Date(item.createdAt).toLocaleString() : ''}
                     </small>
-
                 </div>
-
-                <span class="badge-status info">
-                    ${escapeHtml(
-                        x.entityType ||
-                        'SYSTEM'
-                    )}
-                </span>
-
+                <span class="badge-status info">${escapeHtml(item.entityType || 'SYSTEM')}</span>
             </div>
-        `).join('')
-        ||
-        '<div class="empty">No audit records found.</div>';
+        `).join('') || '<div class="empty">No audit records found.</div>';
+    } catch (error) {
+        console.error('Unable to load audit activity:', error);
+        el.innerHTML = `<div class="empty">${escapeHtml(error.message || 'Unable to load audit activity. Please try again.')}</div>`;
+    }
 }
-
 
 function exportAuditCsv() {
 

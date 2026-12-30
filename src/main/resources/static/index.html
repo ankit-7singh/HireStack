@@ -1,76 +1,127 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>HireStack</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101a2b">
+<meta name="description" content="HireStack brings explainable candidate matching and personalized AI career guidance into one recruitment workspace.">
+<title>HireStack | Recruitment with a clearer signal</title>
 <link rel="stylesheet" href="/webjars/bootstrap/5.3.3/css/bootstrap.min.css">
 <link rel="stylesheet" href="/webjars/bootstrap-icons/1.11.3/font/bootstrap-icons.css">
 <link rel="stylesheet" href="/css/theme.css">
 </head>
 <body>
 <div class="landing">
-<nav class="navbar">
-  <a class="brand" href="/">
-    <img src="/logo.png" alt="HireStack" class="home-logo">
-  </a>
-  <div class="home-session-actions" id="homeSessionActions">
-    <a class="btn btn-outline-light" href="/login.html">Sign in</a>
-  </div>
-</nav>
-<main class="hero container">
-  <div class="hero-copy">
-    <span class="eyebrow">SECURE RECRUITMENT WORKSPACE</span>
-    <h1>Build teams with confidence.</h1>
-    <p>One focused workspace for candidates, recruiters and hiring teams - from job discovery to explainable candidate matching.</p>
-    <div class="hero-actions">
-      <a class="btn btn-primary btn-lg" href="/register.html">Create candidate profile <i class="bi bi-arrow-right"></i></a>
-      <a class="text-link" href="/login.html" id="heroSignInLink">Sign in <i class="bi bi-arrow-up-right"></i></a>
+  <nav class="navbar" aria-label="Main navigation">
+    <a class="brand" href="/" aria-label="HireStack home">
+      <img src="/logo.png" alt="HireStack" class="home-logo">
+    </a>
+    <div class="home-session-actions" id="homeSessionActions">
+      <a class="btn btn-outline-light" href="/login.html">Sign in</a>
     </div>
-    <div class="trust-row">
-      <span><i class="bi bi-shield-check"></i> Secure by design</span>
-      <span><i class="bi bi-bar-chart"></i> Explainable ATS</span>
-      <span><i class="bi bi-people"></i> Role-based access</span>
-    </div>
-  </div>
-  <div class="hero-card">
-    <div class="mini-top"><span>Recruitment overview</span><span class="live-dot">● Live</span></div>
-    <div class="metric-grid">
-      <div><small>Open roles</small><strong>42</strong><span class="up">+8.4%</span></div>
-      <div><small>Applications</small><strong>863</strong><span class="up">+12.1%</span></div>
-      <div><small>Shortlisted</small><strong>127</strong><span>14.7%</span></div>
-      <div><small>Interviews</small><strong>48</strong><span>5.6%</span></div>
-    </div>
-    <div class="match-box">
-      <div><span>Candidate match</span><strong>87%</strong></div>
-      <div class="progress"><div style="width:87%"></div></div>
-      <small>Java · Spring Boot · MySQL · 3.2 yrs</small>
-    </div>
-  </div>
-</main>
-<section class="home-contact" id="contact" aria-labelledby="contactHeading">
-  <div class="home-contact-row">
-    <div>
-      <div class="eyebrow">CONTACT</div>
-      <h2 id="contactHeading">Let’s connect.</h2>
-      <div class="home-contact-side">
-        For questions, feedback, or help with HireStack, send us a note and we’ll get back to you.
-        <div class="home-contact-links"><a href="mailto:hirestack.recruiter@gmail.com">hirestack.recruiter@gmail.com ↗</a></div>
+  </nav>
+
+  <main>
+    <section class="hero container" aria-labelledby="heroTitle">
+      <div class="hero-copy">
+        <span class="eyebrow hero-eyebrow"><span class="hero-eyebrow-dot"></span> A more considered way to hire</span>
+        <h1 id="heroTitle">Find the signal in every <span>application.</span></h1>
+        <p>HireStack brings candidates, recruiters and hiring teams into one thoughtful workspace, with clear role matching and practical guidance at every step.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary btn-lg" href="/register.html">Create your profile <i class="bi bi-arrow-up-right"></i></a>
+          <a class="hero-secondary-link" href="#how-it-helps">See how it helps <i class="bi bi-arrow-down"></i></a>
+        </div>
+        <div class="trust-row">
+          <span><i class="bi bi-shield-check"></i> Secure workspace</span>
+          <span><i class="bi bi-clipboard2-data"></i> Explainable screening</span>
+          <span><i class="bi bi-person-check"></i> Human-led decisions</span>
+        </div>
       </div>
-    </div>
-    <form class="home-contact-form" id="homeContactForm">
-      <div class="home-contact-form-row">
-        <label for="contactName">Your name<input id="contactName" name="name" autocomplete="name" required></label>
-        <label for="contactEmail">Your email<input id="contactEmail" name="email" type="email" autocomplete="email" required></label>
+
+      <div class="hero-visual" role="img" aria-label="Illustrative candidate role alignment preview">
+        <div class="hero-orbit hero-orbit-one"></div>
+        <div class="hero-orbit hero-orbit-two"></div>
+        <div class="match-preview tilt-card" data-tilt-card>
+          <div class="preview-heading">
+            <div><span class="preview-kicker">MATCH REVIEW</span><h2>Role alignment</h2></div>
+            <span class="preview-icon"><i class="bi bi-stars"></i></span>
+          </div>
+          <div class="preview-role"><span class="preview-role-icon"><i class="bi bi-briefcase"></i></span><div><strong>Candidate profile</strong><small>Compared with role requirements</small></div><i class="bi bi-arrow-left-right preview-compare"></i></div>
+          <div class="preview-rule"></div>
+          <div class="preview-signal-heading"><span>Relevant experience</span><span>Strong alignment</span></div>
+          <div class="signal-track"><span class="signal-fill signal-fill-long"></span></div>
+          <div class="preview-signal-heading"><span>Required skills</span><span>Skills identified</span></div>
+          <div class="signal-track"><span class="signal-fill signal-fill-mid"></span></div>
+          <div class="preview-tags"><span>Java</span><span>Spring Boot</span><span>+ relevant skills</span></div>
+          <div class="preview-note"><i class="bi bi-info-circle"></i><span>Screening highlights matched and missing skills to support a more informed review.</span></div>
+        </div>
+        <div class="visual-caption"><span class="caption-spark"><i class="bi bi-stars"></i></span><span><strong>Clarity at a glance</strong><small>Example match signals</small></span></div>
       </div>
-      <label for="contactMessage">Message<textarea id="contactMessage" name="message" required></textarea></label>
-      <button type="submit">Open email to send ↗</button>
-      <p class="home-contact-note">Your email app will open with the message ready to send.</p>
-    </form>
-  </div>
-</section>
-<footer class="site-footer landing-footer">© HireStack 2027. All rights reserved | Built by Ankit Singh</footer>
+    </section>
+
+    <section class="ai-section" id="how-it-helps" aria-labelledby="aiHeading">
+      <div class="ai-section-inner">
+        <div class="ai-section-intro">
+          <div>
+            <span class="eyebrow section-eyebrow">INTELLIGENCE WITH PURPOSE</span>
+            <h2 id="aiHeading">Useful AI, with a clear role.</h2>
+          </div>
+          <p>Technology can make the process more focused. HireStack combines explainable ATS matching with AI-generated career guidance, while people remain responsible for hiring decisions.</p>
+        </div>
+        <div class="ai-feature-grid">
+          <article class="ai-feature-card feature-match tilt-card" data-tilt-card>
+            <div class="feature-card-top"><span class="feature-icon"><i class="bi bi-diagram-3"></i></span><span class="feature-index">01 / MATCH</span></div>
+            <h3>Understand role alignment</h3>
+            <p>Applications are evaluated against role requirements, profile and CV relevance, and experience fit to create a consistent ATS match score.</p>
+            <div class="feature-foot"><span><i class="bi bi-check2-circle"></i> Matched skills</span><span><i class="bi bi-circle"></i> Skills to build</span></div>
+          </article>
+          <article class="ai-feature-card feature-insight tilt-card" data-tilt-card>
+            <div class="feature-card-top"><span class="feature-icon"><i class="bi bi-stars"></i></span><span class="feature-index">02 / GUIDANCE</span></div>
+            <h3>Turn gaps into a plan</h3>
+            <p>When a candidate falls below the screening benchmark, AI can create a personalized upskilling roadmap informed by the role and identified skill gaps.</p>
+            <div class="feature-foot"><span><i class="bi bi-journal-check"></i> Learning steps</span><span><i class="bi bi-link-45deg"></i> Suggested resources</span></div>
+          </article>
+          <article class="ai-feature-card feature-workspace tilt-card" data-tilt-card>
+            <div class="feature-card-top"><span class="feature-icon"><i class="bi bi-people"></i></span><span class="feature-index">03 / WORKSPACE</span></div>
+            <h3>Keep people in control</h3>
+            <p>Recruiters can review applications, matched and missing skills, and candidate context together, then make decisions with a fuller picture.</p>
+            <div class="feature-foot"><span><i class="bi bi-eye"></i> Reviewable context</span><span><i class="bi bi-person-check"></i> Human decisions</span></div>
+          </article>
+        </div>
+        <div class="ai-principle"><i class="bi bi-lightbulb"></i><p><strong>Designed to inform, not decide.</strong> Matching scores and AI guidance help organize information; they do not replace recruiter judgment.</p></div>
+      </div>
+    </section>
+
+    <section class="home-contact" id="contact" aria-labelledby="contactHeading">
+      <div class="home-contact-row">
+        <div>
+          <div class="eyebrow">CONTACT</div>
+          <h2 id="contactHeading">Let&rsquo;s connect.</h2>
+          <div class="home-contact-side">
+            For questions, feedback, or help with HireStack, send us a note and we&rsquo;ll get back to you.
+            <div class="home-contact-links"><a href="mailto:hirestack.recruiter@gmail.com">hirestack.recruiter@gmail.com <span aria-hidden="true">&#8599;</span></a></div>
+          </div>
+        </div>
+        <form class="home-contact-form" id="homeContactForm">
+          <div class="home-contact-form-row">
+            <label for="contactName">Your name<input id="contactName" name="name" autocomplete="name" required></label>
+            <label for="contactEmail">Your email<input id="contactEmail" name="email" type="email" autocomplete="email" required></label>
+          </div>
+          <label for="contactMessage">Message<textarea id="contactMessage" name="message" required></textarea></label>
+          <button type="submit">Open email to send <span aria-hidden="true">&#8599;</span></button>
+          <p class="home-contact-note">Your email app will open with the message ready to send.</p>
+        </form>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer landing-footer">&#169; HireStack 2027. All rights reserved | Built by Ankit Singh</footer>
 </div>
-<script src="/js/api.js?v=role-nav-2"></script>
+<aside class="floating-ai-card tilt-card" data-tilt-card id="floatingAiCard" aria-label="HireStack AI career guidance">
+  <button class="floating-card-dismiss" type="button" aria-label="Dismiss career guidance card"><i class="bi bi-x-lg"></i></button>
+  <span class="floating-card-icon"><i class="bi bi-stars"></i></span>
+  <div class="floating-card-copy"><span>AI CAREER GUIDANCE</span><strong>Turn skill gaps into next steps.</strong><a href="#how-it-helps">Explore how it works <i class="bi bi-arrow-up-right"></i></a></div>
+</aside>
+<script src="/js/api.js?v=session-refresh-3"></script>
 <script>
 async function loadHomeSession() {
   const actions = document.getElementById('homeSessionActions');
@@ -78,8 +129,8 @@ async function loadHomeSession() {
     const response = await api('/api/me');
     if (!response.ok) return;
     const user = await response.json();
+    startSessionRefresh();
     actions.innerHTML = `<span class="home-user-name">${escapeHtml(user.name || user.email || 'User')}</span><button class="btn btn-outline-light" type="button" onclick="logout()">Sign out</button>`;
-    document.getElementById('heroSignInLink')?.remove();
     const primaryAction = document.querySelector('.hero-actions .btn-primary');
     if (primaryAction) {
       primaryAction.href = '/dashboard.html';
@@ -90,6 +141,69 @@ async function loadHomeSession() {
   }
 }
 loadHomeSession();
+
+function setupTiltCards() {
+  const cards = document.querySelectorAll('[data-tilt-card]');
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reducedMotion || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+
+  cards.forEach(card => {
+    let frame = 0;
+    let entering = false;
+    const reset = () => {
+      card.style.setProperty('--tilt-x', '0deg');
+      card.style.setProperty('--tilt-y', '0deg');
+      card.style.setProperty('--pointer-x', '50%');
+      card.style.setProperty('--pointer-y', '50%');
+      card.style.setProperty('--card-scale', '1');
+    };
+
+    card.addEventListener('pointerenter', event => {
+      entering = true;
+      card.classList.add('tilt-entering');
+      const bounds = card.getBoundingClientRect();
+      const x = Math.max(0, Math.min(100, ((event.clientX - bounds.left) / bounds.width) * 100));
+      const y = Math.max(0, Math.min(100, ((event.clientY - bounds.top) / bounds.height) * 100));
+      card.style.setProperty('--pointer-x', `${x}%`);
+      card.style.setProperty('--pointer-y', `${y}%`);
+      card.style.setProperty('--tilt-y', `${((x - 50) / 50 * 7).toFixed(2)}deg`);
+      card.style.setProperty('--tilt-x', `${((50 - y) / 50 * 7).toFixed(2)}deg`);
+      card.style.setProperty('--card-scale', '1.025');
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        entering = false;
+        card.classList.remove('tilt-entering');
+      });
+    });
+
+    card.addEventListener('pointermove', event => {
+      if (entering) return;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const bounds = card.getBoundingClientRect();
+        const x = Math.max(0, Math.min(100, ((event.clientX - bounds.left) / bounds.width) * 100));
+        const y = Math.max(0, Math.min(100, ((event.clientY - bounds.top) / bounds.height) * 100));
+        card.style.setProperty('--pointer-x', `${x}%`);
+        card.style.setProperty('--pointer-y', `${y}%`);
+        card.style.setProperty('--tilt-y', `${((x - 50) / 50 * 7).toFixed(2)}deg`);
+        card.style.setProperty('--tilt-x', `${((50 - y) / 50 * 7).toFixed(2)}deg`);
+        card.style.setProperty('--card-scale', '1.025');
+      });
+    });
+
+    card.addEventListener('pointerleave', () => {
+      entering = false;
+      cancelAnimationFrame(frame);
+      card.classList.remove('tilt-entering');
+      reset();
+    });
+  });
+}
+
+setupTiltCards();
+document.querySelector('.floating-card-dismiss')?.addEventListener('click', () => {
+  document.getElementById('floatingAiCard')?.classList.add('floating-ai-card-dismissed');
+});
 
 document.getElementById('homeContactForm').addEventListener('submit', event => {
   event.preventDefault();
