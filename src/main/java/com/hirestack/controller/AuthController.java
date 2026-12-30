@@ -69,7 +69,7 @@ public class AuthController {
                     .body(Map.of("message", e.getMessage()));
         } catch (RuntimeException e) {
             return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
-                    .body(Map.of("message", "Unable to send the verification code right now. Please try again."));
+                    .body(Map.of("message", "Could not deliver the verification email. Check that the email address is correct and try again."));
         }
     }
 

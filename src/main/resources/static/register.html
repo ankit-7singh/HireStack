@@ -39,7 +39,7 @@
         <div><label for="country">Country</label><input id="country" value="India" required></div>
       </div>
       <label for="email">Email</label>
-      <input id="email" type="email" autocomplete="email" required placeholder="you@example.com">
+      <input id="email" type="email" autocomplete="email" required pattern="(?!.*\.(local|localhost|test|invalid|example|internal|lan)$)[^@\s]+@[^@\s]+\.[A-Za-z]{2,}" title="Enter a deliverable email address with a public domain, such as name@example.com" placeholder="you@example.com">
       <div class="two">
         <div>
           <label for="countryCode">Country code</label>

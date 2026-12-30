@@ -51,8 +51,7 @@ public class EmailService {
         this.jobs = jobs;
     }
 
-    @Async("emailTaskExecutor")
-    public void sendRegistrationOtpAsync(String to, String name, String otp) {
+    public void sendRegistrationOtp(String to, String name, String otp) {
         String html = """
                 <!DOCTYPE html>
                 <html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
@@ -70,11 +69,10 @@ public class EmailService {
                   </td></tr></table>
                 </body></html>
                 """.formatted(escapeHtml(name), escapeHtml(otp), EmailFooter.MARKER);
-        try {
-            send("REGISTRATION_OTP", to, "Your HireStack email verification code", html);
-        } catch (Exception ex) {
-            System.err.println("Registration OTP email failed for " + to + ": " + ex.getMessage());
-        }
+        // OTP signup must know whether delivery succeeded before telling the
+        // user to enter a code. Keep this send synchronous so SMTP failures
+        // reach AuthController; welcome emails retain their existing async flow.
+        send("REGISTRATION_OTP", to, "Your HireStack email verification code", html);
     }
 
     /**

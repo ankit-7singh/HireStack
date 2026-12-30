@@ -79,7 +79,7 @@ public class AuthService {
         pendingRegistrations.save(pending);
 
         try {
-            email.sendRegistrationOtpAsync(normalizedEmail, pending.getName(), otp);
+            email.sendRegistrationOtp(normalizedEmail, pending.getName(), otp);
         } catch (RuntimeException ex) {
             pendingRegistrations.deleteById(normalizedEmail);
             throw ex;

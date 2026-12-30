@@ -199,6 +199,6 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!host || document.querySelector('.site-footer')) return;
     const footer = document.createElement('footer');
     footer.className = 'site-footer';
-    footer.textContent = '© HireStack 2026. All rights reserved | Built by Ankit Singh';
+    footer.textContent = '© HireStack 2027. All rights reserved | Built by Ankit Singh';
     host.appendChild(footer);
 });

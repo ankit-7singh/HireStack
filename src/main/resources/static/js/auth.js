@@ -167,9 +167,9 @@ if (reg) {
                 msg.textContent = 'A new verification code was sent.';
                 startResendCountdown();
             } else {
-                msg.textContent = response.status >= 500
+                msg.textContent = result.message || (response.status >= 500
                     ? 'HireStack could not send a code right now. Please try again shortly.'
-                    : result.message || 'Unable to resend the verification code.';
+                    : 'Unable to resend the verification code.');
                 resendButton.disabled = false;
             }
         } catch {
@@ -182,6 +182,8 @@ if (reg) {
 
     reg.addEventListener('submit', async e => {
         e.preventDefault();
+
+        if (!reg.reportValidity()) return;
 
         if (passwordInput.value !== confirmInput.value) {
             msg.textContent = 'Passwords do not match.';
@@ -221,9 +223,9 @@ if (reg) {
                 }
             } else {
                 msg.className = 'form-msg';
-                msg.textContent = r.status >= 500
+                msg.textContent = j.message || (r.status >= 500
                     ? 'HireStack is temporarily unavailable. Please try again shortly.'
-                    : j.message || (otpRequested ? 'Verification failed.' : 'Unable to send a verification code.');
+                    : (otpRequested ? 'Verification failed.' : 'Unable to send a verification code.'));
             }
         } catch {
             msg.className = 'form-msg';
