@@ -131,15 +131,15 @@ public class ApplicationService {
     public List<ApplicationView> forJob(Long jobId, Long recruiterId) {
         JobPosting job = jobs.findByIdAndRecruiterId(jobId, recruiterId)
                 .orElseThrow(() -> new NoSuchElementException("Job not found"));
-        return apps.findByJobIdOrderByAppliedAtDesc(job.getId())
-                .stream().map(this::view).toList();
+        return views(apps.findByJobIdOrderByAppliedAtDesc(job.getId()));
     }
 
     public List<ApplicationView> all() {
-        return apps.findAll().stream()
+        List<Application> records = apps.findAll().stream()
                 .sorted(Comparator.comparing(Application::getAppliedAt,
                         Comparator.nullsLast(Comparator.reverseOrder())))
-                .map(this::view).toList();
+                .toList();
+        return views(records);
     }
 
     public ApplicationView getForRecruiter(Long id, Long recruiterId) {
@@ -480,19 +480,70 @@ public class ApplicationService {
     private ApplicationView view(Application a) {
         JobPosting job = jobs.findById(a.getJobId()).orElse(null);
         User employee = users.findById(a.getEmployeeId()).orElse(null);
-        Cv cv = a.getCvId() == null ? null : cvs.findById(a.getCvId()).orElse(null);
+        String cvFilename = a.getCvId() == null ? null
+                : cvs.findFileNamesByIdIn(List.of(a.getCvId())).stream()
+                        .findFirst().map(CvRepository.CvFileName::getOriginalFilename).orElse(null);
 
-        List<InterviewView> ivs = interviews.findByApplicationIdOrderByScheduledAtAsc(a.getId()).stream()
-                .map(i -> new InterviewView(i.getId(), i.getScheduledAt(), i.getMode(),
-                        i.getLocationOrLink(), i.getNotes()))
-                .toList();
-
+        List<Interview> scheduled = interviews.findByApplicationIdOrderByScheduledAtAsc(a.getId());
         CandidateUpskillingPlan plan = upskillingPlans.findByApplicationId(a.getId()).orElse(null);
         int totalRejections = plan != null && plan.getRejectionCount() != null
                 ? plan.getRejectionCount()
                 : (int) apps.countByEmployeeIdAndStatus(a.getEmployeeId(), "REJECTED");
+        return view(a, job, employee, cvFilename, scheduled, plan, totalRejections, LocalDateTime.now());
+    }
+
+    private List<ApplicationView> views(List<Application> records) {
+        if (records.isEmpty()) return List.of();
+
+        Set<Long> jobIds = new HashSet<>();
+        Set<Long> employeeIds = new HashSet<>();
+        Set<Long> cvIds = new HashSet<>();
+        Set<Long> applicationIds = new HashSet<>();
+        for (Application application : records) {
+            jobIds.add(application.getJobId());
+            employeeIds.add(application.getEmployeeId());
+            applicationIds.add(application.getId());
+            if (application.getCvId() != null) cvIds.add(application.getCvId());
+        }
+
+        Map<Long, JobPosting> jobById = new HashMap<>();
+        jobs.findAllById(jobIds).forEach(job -> jobById.put(job.getId(), job));
+        Map<Long, User> employeeById = new HashMap<>();
+        users.findAllById(employeeIds).forEach(employee -> employeeById.put(employee.getId(), employee));
+        Map<Long, String> cvNameById = new HashMap<>();
+        if (!cvIds.isEmpty()) {
+            cvs.findFileNamesByIdIn(cvIds).forEach(cv -> cvNameById.put(cv.getId(), cv.getOriginalFilename()));
+        }
+        Map<Long, CandidateUpskillingPlan> planByApplicationId = new HashMap<>();
+        upskillingPlans.findByApplicationIdIn(applicationIds)
+                .forEach(plan -> planByApplicationId.put(plan.getApplicationId(), plan));
+        Map<Long, List<Interview>> interviewsByApplicationId = new HashMap<>();
+        interviews.findByApplicationIdInOrderByScheduledAtAsc(applicationIds)
+                .forEach(interview -> interviewsByApplicationId
+                        .computeIfAbsent(interview.getApplicationId(), ignored -> new ArrayList<>()).add(interview));
+        Map<Long, Integer> rejectionCountByEmployeeId = new HashMap<>();
+        apps.countByEmployeeIdsAndStatus(employeeIds, "REJECTED")
+                .forEach(count -> rejectionCountByEmployeeId.put(count.getEmployeeId(), count.getTotal().intValue()));
 
         LocalDateTime now = LocalDateTime.now();
+        return records.stream().map(application -> {
+            CandidateUpskillingPlan plan = planByApplicationId.get(application.getId());
+            int totalRejections = plan != null && plan.getRejectionCount() != null
+                    ? plan.getRejectionCount()
+                    : rejectionCountByEmployeeId.getOrDefault(application.getEmployeeId(), 0);
+            return view(application, jobById.get(application.getJobId()),
+                    employeeById.get(application.getEmployeeId()), cvNameById.get(application.getCvId()),
+                    interviewsByApplicationId.getOrDefault(application.getId(), List.of()), plan, totalRejections, now);
+        }).toList();
+    }
+
+    private ApplicationView view(Application a, JobPosting job, User employee, String cvFilename,
+            List<Interview> scheduled, CandidateUpskillingPlan plan, int totalRejections, LocalDateTime now) {
+        List<InterviewView> ivs = scheduled.stream()
+                .map(i -> new InterviewView(i.getId(), i.getScheduledAt(), i.getMode(),
+                        i.getLocationOrLink(), i.getNotes()))
+                .toList();
+
         LocalDateTime rejectedAt = plan != null ? plan.getRejectedAt()
                 : ("REJECTED".equals(a.getStatus()) ? a.getUpdatedAt() : null);
         LocalDateTime cooldownUntil = plan != null ? plan.getCooldownUntil() : null;
@@ -513,7 +564,7 @@ public class ApplicationService {
                         : ((employee.getCountryCode() == null ? "" : employee.getCountryCode() + " ")
                                 + (employee.getPhoneNumber() == null ? "" : employee.getPhoneNumber())).trim(),
                 a.getCvId(),
-                cv != null ? cv.getOriginalFilename()
+                cvFilename != null ? cvFilename
                         : (a.getCvFilenameSnapshot() == null ? "CV" : a.getCvFilenameSnapshot()),
                 a.getCoverLetter(),
                 a.getAvailableFrom(),

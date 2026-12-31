@@ -1,95 +1,273 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>HireStack</title>
-<link rel="stylesheet" href="/webjars/bootstrap/5.3.3/css/bootstrap.min.css">
-<link rel="stylesheet" href="/webjars/bootstrap-icons/1.11.3/font/bootstrap-icons.css">
-<link rel="stylesheet" href="/css/theme.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101a2b">
+<meta name="description" content="HireStack brings explainable candidate matching and personalized AI career guidance into one recruitment workspace.">
+<title>HireStack | Recruitment with a clearer signal</title>
+<link rel="stylesheet" href="/webjars/bootstrap/5.3.3/css/bootstrap.min.css?v=2">
+<link rel="stylesheet" href="/webjars/bootstrap-icons/1.11.3/font/bootstrap-icons.css?v=2">
+<link rel="stylesheet" href="/css/theme.css?v=33">
 </head>
 <body>
 <div class="landing">
-<nav class="navbar">
-  <a class="brand" href="/">
-    <img src="/logo.png" alt="HireStack" class="home-logo">
-  </a>
-  <div class="home-session-actions" id="homeSessionActions">
-    <a class="btn btn-outline-light" href="/login.html">Sign in</a>
-  </div>
-</nav>
-<main class="hero container">
-  <div class="hero-copy">
-    <span class="eyebrow">SECURE RECRUITMENT WORKSPACE</span>
-    <h1>Build teams with confidence.</h1>
-    <p>One focused workspace for candidates, recruiters and hiring teams - from job discovery to explainable candidate matching.</p>
-    <div class="hero-actions">
-      <a class="btn btn-primary btn-lg" href="/register.html">Create candidate profile <i class="bi bi-arrow-right"></i></a>
-      <a class="text-link" href="/login.html" id="heroSignInLink">Sign in <i class="bi bi-arrow-up-right"></i></a>
+  <nav class="navbar" aria-label="Main navigation">
+    <a class="brand" href="/" aria-label="HireStack home">
+      <img src="/logo.png" alt="HireStack" class="home-logo">
+    </a>
+    <div class="home-session-actions" id="homeSessionActions">
+      <a class="btn btn-outline-light" href="/login.html">Sign in</a>
     </div>
-    <div class="trust-row">
-      <span><i class="bi bi-shield-check"></i> Secure by design</span>
-      <span><i class="bi bi-bar-chart"></i> Explainable ATS</span>
-      <span><i class="bi bi-people"></i> Role-based access</span>
-    </div>
-  </div>
-  <div class="hero-card">
-    <div class="mini-top"><span>Recruitment overview</span><span class="live-dot">● Live</span></div>
-    <div class="metric-grid">
-      <div><small>Open roles</small><strong>42</strong><span class="up">+8.4%</span></div>
-      <div><small>Applications</small><strong>863</strong><span class="up">+12.1%</span></div>
-      <div><small>Shortlisted</small><strong>127</strong><span>14.7%</span></div>
-      <div><small>Interviews</small><strong>48</strong><span>5.6%</span></div>
-    </div>
-    <div class="match-box">
-      <div><span>Candidate match</span><strong>87%</strong></div>
-      <div class="progress"><div style="width:87%"></div></div>
-      <small>Java · Spring Boot · MySQL · 3.2 yrs</small>
-    </div>
-  </div>
-</main>
-<section class="home-contact" id="contact" aria-labelledby="contactHeading">
-  <div class="home-contact-row">
-    <div>
-      <div class="eyebrow">CONTACT</div>
-      <h2 id="contactHeading">Let’s connect.</h2>
-      <div class="home-contact-side">
-        For questions, feedback, or help with HireStack, send us a note and we’ll get back to you.
-        <div class="home-contact-links"><a href="mailto:hirestack.recruiter@gmail.com">hirestack.recruiter@gmail.com ↗</a></div>
+  </nav>
+
+  <main>
+    <section class="hero container" aria-labelledby="heroTitle">
+      <div class="hero-copy">
+        <span class="eyebrow hero-eyebrow"><span class="hero-eyebrow-dot"></span> A more considered way to hire</span>
+        <h1 id="heroTitle">Find the signal in every <span>application.</span></h1>
+        <p>HireStack brings candidates, recruiters and hiring teams into one thoughtful workspace, with clear role matching and practical guidance at every step.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary btn-lg" href="/register.html">Create your profile <i class="bi bi-arrow-up-right"></i></a>
+          <a class="hero-secondary-link" href="#how-it-helps">See how it helps <i class="bi bi-arrow-down"></i></a>
+        </div>
+        <div class="trust-row">
+          <span><i class="bi bi-shield-check"></i> Secure workspace</span>
+          <span><i class="bi bi-clipboard2-data"></i> Explainable screening</span>
+          <span><i class="bi bi-person-check"></i> Human-led decisions</span>
+        </div>
       </div>
-    </div>
-    <form class="home-contact-form" id="homeContactForm">
-      <div class="home-contact-form-row">
-        <label for="contactName">Your name<input id="contactName" name="name" autocomplete="name" required></label>
-        <label for="contactEmail">Your email<input id="contactEmail" name="email" type="email" autocomplete="email" required></label>
+
+      <div class="hero-visual" role="img" aria-label="Illustrative candidate role alignment preview">
+        <div class="hero-orbit hero-orbit-one"></div>
+        <div class="hero-orbit hero-orbit-two"></div>
+        <div class="match-preview tilt-card" data-tilt-card>
+          <div class="preview-heading">
+            <div><span class="preview-kicker">MATCH REVIEW</span><h2>Role alignment</h2></div>
+            <span class="preview-icon"><i class="bi bi-stars"></i></span>
+          </div>
+          <div class="preview-role"><span class="preview-role-icon"><i class="bi bi-briefcase"></i></span><div><strong>Candidate profile</strong><small>Compared with role requirements</small></div><i class="bi bi-arrow-left-right preview-compare"></i></div>
+          <div class="preview-rule"></div>
+          <div class="preview-signal-heading"><span>Relevant experience</span><span>Strong alignment</span></div>
+          <div class="signal-track"><span class="signal-fill signal-fill-long"></span></div>
+          <div class="preview-signal-heading"><span>Required skills</span><span>Skills identified</span></div>
+          <div class="signal-track"><span class="signal-fill signal-fill-mid"></span></div>
+          <div class="preview-tags"><span>Java</span><span>Spring Boot</span><span>+ relevant skills</span></div>
+          <div class="preview-note"><i class="bi bi-info-circle"></i><span>Screening highlights matched and missing skills to support a more informed review.</span></div>
+        </div>
+        <div class="visual-caption"><span class="caption-spark"><i class="bi bi-stars"></i></span><span><strong>Clarity at a glance</strong><small>Example match signals</small></span></div>
       </div>
-      <label for="contactMessage">Message<textarea id="contactMessage" name="message" required></textarea></label>
-      <button type="submit">Open email to send ↗</button>
-      <p class="home-contact-note">Your email app will open with the message ready to send.</p>
-    </form>
-  </div>
-</section>
-<footer class="site-footer landing-footer">© HireStack 2027. All rights reserved | Built by Ankit Singh</footer>
+    </section>
+
+    <div class="aurora-sections">
+      <div class="aurora-decoration" aria-hidden="true">
+        <span class="aurora-glow aurora-glow-blue"></span>
+        <span class="aurora-glow aurora-glow-lavender"></span>
+        <span class="aurora-glow aurora-glow-aqua"></span>
+        <span class="aurora-dots"></span>
+      </div>
+    <section class="workflow-section" id="how-hirestack-works" aria-labelledby="workflowHeading">
+      <div class="workflow-inner">
+        <div class="workflow-intro">
+          <span class="eyebrow workflow-eyebrow">FROM APPLICATION TO OUTCOME</span>
+          <h2 id="workflowHeading">How HireStack <span>Works</span></h2>
+          <p>Follow an application from a candidate’s profile through recruiter review and a human-led decision.</p>
+        </div>
+
+        <div class="workflow-stepper" role="tablist" aria-label="Hiring process steps">
+          <span class="workflow-connector-track" aria-hidden="true"></span>
+          <span class="workflow-connector-fill" aria-hidden="true"></span>
+          <button class="workflow-tab is-active" id="workflowTabApply" type="button" role="tab" aria-selected="true" aria-controls="workflowPanel" tabindex="0" data-workflow-step="0">
+            <span class="workflow-step-icon"><i class="bi bi-person-plus" aria-hidden="true"></i></span><span class="workflow-step-label">Apply</span>
+          </button>
+          <button class="workflow-tab" id="workflowTabScreening" type="button" role="tab" aria-selected="false" aria-controls="workflowPanel" tabindex="-1" data-workflow-step="1">
+            <span class="workflow-step-icon"><i class="bi bi-clipboard2-check" aria-hidden="true"></i></span><span class="workflow-step-label">ATS Screening</span>
+          </button>
+          <button class="workflow-tab" id="workflowTabReview" type="button" role="tab" aria-selected="false" aria-controls="workflowPanel" tabindex="-1" data-workflow-step="2">
+            <span class="workflow-step-icon"><i class="bi bi-search" aria-hidden="true"></i></span><span class="workflow-step-label">Review</span>
+          </button>
+          <button class="workflow-tab" id="workflowTabShortlist" type="button" role="tab" aria-selected="false" aria-controls="workflowPanel" tabindex="-1" data-workflow-step="3">
+            <span class="workflow-step-icon"><i class="bi bi-bookmark-check" aria-hidden="true"></i></span><span class="workflow-step-label">Shortlist</span>
+          </button>
+          <button class="workflow-tab" id="workflowTabInterview" type="button" role="tab" aria-selected="false" aria-controls="workflowPanel" tabindex="-1" data-workflow-step="4">
+            <span class="workflow-step-icon"><i class="bi bi-calendar2-event" aria-hidden="true"></i></span><span class="workflow-step-label">Interview</span>
+          </button>
+          <button class="workflow-tab" id="workflowTabDecision" type="button" role="tab" aria-selected="false" aria-controls="workflowPanel" tabindex="-1" data-workflow-step="5">
+            <span class="workflow-step-icon"><i class="bi bi-person-check" aria-hidden="true"></i></span><span class="workflow-step-label">Decision</span>
+          </button>
+        </div>
+
+        <div class="workflow-stage" id="workflowStage">
+          <div class="workflow-copy" id="workflowPanel" role="tabpanel" aria-labelledby="workflowTabApply" tabindex="0" aria-live="polite"></div>
+          <div class="workflow-visual" id="workflowVisual" aria-label="Example HireStack interface preview"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="ai-section" id="how-it-helps" aria-labelledby="aiHeading">
+      <div class="ai-section-inner">
+        <div class="ai-section-intro">
+          <div>
+            <span class="eyebrow section-eyebrow">INTELLIGENCE WITH PURPOSE</span>
+            <h2 id="aiHeading">Useful AI, with a clear role.</h2>
+          </div>
+          <p>Technology can make the process more focused. HireStack combines explainable ATS matching with AI-generated career guidance, while people remain responsible for hiring decisions.</p>
+        </div>
+        <div class="ai-feature-grid">
+          <article class="ai-feature-card feature-match tilt-card" data-tilt-card>
+            <div class="feature-card-top"><span class="feature-icon"><i class="bi bi-diagram-3"></i></span><span class="feature-index">MATCH</span></div>
+            <h3>Understand role alignment</h3>
+            <p>Applications are evaluated against role requirements, profile and CV relevance, and experience fit to create a consistent ATS match score.</p>
+            <div class="feature-foot"><span><i class="bi bi-check2-circle"></i> Matched skills</span><span><i class="bi bi-circle"></i> Skills to build</span></div>
+          </article>
+          <article class="ai-feature-card feature-insight tilt-card" data-tilt-card>
+            <div class="feature-card-top"><span class="feature-icon"><i class="bi bi-stars"></i></span><span class="feature-index">GUIDANCE</span></div>
+            <h3>Turn gaps into a plan</h3>
+            <p>When a candidate falls below the screening benchmark, AI can create a personalized upskilling roadmap informed by the role and identified skill gaps.</p>
+            <div class="feature-foot"><span><i class="bi bi-journal-check"></i> Learning steps</span><span><i class="bi bi-link-45deg"></i> Suggested resources</span></div>
+          </article>
+          <article class="ai-feature-card feature-workspace tilt-card" data-tilt-card>
+            <div class="feature-card-top"><span class="feature-icon"><i class="bi bi-people"></i></span><span class="feature-index">WORKSPACE</span></div>
+            <h3>Keep people in control</h3>
+            <p>Recruiters can review applications, matched and missing skills, and candidate context together, then make decisions with a fuller picture.</p>
+            <div class="feature-foot"><span><i class="bi bi-eye"></i> Reviewable context</span><span><i class="bi bi-person-check"></i> Human decisions</span></div>
+          </article>
+        </div>
+        <div class="ai-principle"><i class="bi bi-lightbulb"></i><p><strong>Designed to inform, not decide.</strong> Matching scores and AI guidance help organize information; they do not replace recruiter judgment.</p></div>
+      </div>
+    </section>
+    </div>
+
+    <section class="home-contact" id="contact" aria-labelledby="contactHeading">
+      <div class="home-contact-row">
+        <div>
+          <div class="eyebrow">CONTACT</div>
+          <h2 id="contactHeading">Let&rsquo;s connect.</h2>
+          <div class="home-contact-side">
+            For questions, feedback, or help with HireStack, send us a note and we&rsquo;ll get back to you.
+            <div class="home-contact-links"><a href="mailto:hirestack.recruiter@gmail.com">hirestack.recruiter@gmail.com <span aria-hidden="true">&#8599;</span></a></div>
+          </div>
+        </div>
+        <form class="home-contact-form" id="homeContactForm">
+          <div class="home-contact-form-row">
+            <label for="contactName">Your name<input id="contactName" name="name" autocomplete="name" required></label>
+            <label for="contactEmail">Your email<input id="contactEmail" name="email" type="email" autocomplete="email" required></label>
+          </div>
+          <label for="contactMessage">Message<textarea id="contactMessage" name="message" required></textarea></label>
+          <button type="submit">Open email to send <span aria-hidden="true">&#8599;</span></button>
+          <p class="home-contact-note">Your email app will open with the message ready to send.</p>
+        </form>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer landing-footer">&#169; HireStack 2027. All rights reserved | Built by Ankit Singh</footer>
 </div>
-<script src="/js/api.js?v=role-nav-2"></script>
+<aside class="floating-ai-card tilt-card" data-tilt-card id="floatingAiCard" aria-label="HireStack AI career guidance">
+  <button class="floating-card-dismiss" type="button" aria-label="Dismiss career guidance card"><i class="bi bi-x-lg"></i></button>
+  <span class="floating-card-icon"><i class="bi bi-stars"></i></span>
+  <div class="floating-card-copy"><span>AI CAREER GUIDANCE</span><strong>Turn skill gaps into next steps.</strong><a href="#how-hirestack-works">Explore how it works <i class="bi bi-arrow-up-right"></i></a></div>
+</aside>
+<script src="/js/api.js?v=2"></script>
+<script src="/js/loaders.js?v=4"></script>
 <script>
+let homeSessionUser = null;
+
 async function loadHomeSession() {
   const actions = document.getElementById('homeSessionActions');
   try {
     const response = await api('/api/me');
     if (!response.ok) return;
     const user = await response.json();
+    homeSessionUser = user;
+    startSessionRefresh();
     actions.innerHTML = `<span class="home-user-name">${escapeHtml(user.name || user.email || 'User')}</span><button class="btn btn-outline-light" type="button" onclick="logout()">Sign out</button>`;
-    document.getElementById('heroSignInLink')?.remove();
     const primaryAction = document.querySelector('.hero-actions .btn-primary');
     if (primaryAction) {
       primaryAction.href = '/dashboard.html';
       primaryAction.innerHTML = 'Open dashboard <i class="bi bi-arrow-right"></i>';
     }
+    updateWorkflowCta();
   } catch (error) {
     console.error('Unable to load home page session.', error);
   }
 }
 loadHomeSession();
+
+function updateWorkflowCta() {
+  const cta = document.querySelector('.workflow-cta');
+  if (!cta || !homeSessionUser) return;
+
+  const roles = Array.isArray(homeSessionUser.roles) ? homeSessionUser.roles : [];
+  cta.href = roles.includes('ADMIN')
+    ? '/admin.html'
+    : roles.includes('RECRUITER')
+      ? '/recruiter.html'
+      : '/dashboard.html';
+  cta.innerHTML = 'Open your workspace <i class="bi bi-arrow-up-right" aria-hidden="true"></i>';
+}
+
+function setupTiltCards() {
+  const cards = document.querySelectorAll('[data-tilt-card]');
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reducedMotion || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+
+  cards.forEach(card => {
+    let frame = 0;
+    let entering = false;
+    const reset = () => {
+      card.style.setProperty('--tilt-x', '0deg');
+      card.style.setProperty('--tilt-y', '0deg');
+      card.style.setProperty('--pointer-x', '50%');
+      card.style.setProperty('--pointer-y', '50%');
+      card.style.setProperty('--card-scale', '1');
+    };
+
+    card.addEventListener('pointerenter', event => {
+      entering = true;
+      card.classList.add('tilt-entering');
+      const bounds = card.getBoundingClientRect();
+      const x = Math.max(0, Math.min(100, ((event.clientX - bounds.left) / bounds.width) * 100));
+      const y = Math.max(0, Math.min(100, ((event.clientY - bounds.top) / bounds.height) * 100));
+      card.style.setProperty('--pointer-x', `${x}%`);
+      card.style.setProperty('--pointer-y', `${y}%`);
+      card.style.setProperty('--tilt-y', `${((x - 50) / 50 * 7).toFixed(2)}deg`);
+      card.style.setProperty('--tilt-x', `${((50 - y) / 50 * 7).toFixed(2)}deg`);
+      card.style.setProperty('--card-scale', '1.025');
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        entering = false;
+        card.classList.remove('tilt-entering');
+      });
+    });
+
+    card.addEventListener('pointermove', event => {
+      if (entering) return;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const bounds = card.getBoundingClientRect();
+        const x = Math.max(0, Math.min(100, ((event.clientX - bounds.left) / bounds.width) * 100));
+        const y = Math.max(0, Math.min(100, ((event.clientY - bounds.top) / bounds.height) * 100));
+        card.style.setProperty('--pointer-x', `${x}%`);
+        card.style.setProperty('--pointer-y', `${y}%`);
+        card.style.setProperty('--tilt-y', `${((x - 50) / 50 * 7).toFixed(2)}deg`);
+        card.style.setProperty('--tilt-x', `${((50 - y) / 50 * 7).toFixed(2)}deg`);
+        card.style.setProperty('--card-scale', '1.025');
+      });
+    });
+
+    card.addEventListener('pointerleave', () => {
+      entering = false;
+      cancelAnimationFrame(frame);
+      card.classList.remove('tilt-entering');
+      reset();
+    });
+  });
+}
+
+setupTiltCards();
+document.querySelector('.floating-card-dismiss')?.addEventListener('click', () => {
+  document.getElementById('floatingAiCard')?.classList.add('floating-ai-card-dismissed');
+});
 
 document.getElementById('homeContactForm').addEventListener('submit', event => {
   event.preventDefault();
@@ -98,6 +276,203 @@ document.getElementById('homeContactForm').addEventListener('submit', event => {
   const body = `Name: ${form.get('name')}\nEmail: ${form.get('email')}\n\n${form.get('message')}`;
   window.location.href = `mailto:hirestack.recruiter@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 });
+
+function setupWorkflowSection() {
+  const section = document.getElementById('how-hirestack-works');
+  const stage = document.getElementById('workflowStage');
+  const panel = document.getElementById('workflowPanel');
+  const visual = document.getElementById('workflowVisual');
+  const tabs = Array.from(section?.querySelectorAll('[role="tab"]') || []);
+  if (!section || !stage || !panel || !visual || tabs.length === 0) return;
+
+  const steps = [
+    {
+      name: 'Apply',
+      title: 'Start with a profile and PDF CV.',
+      description: 'Candidates create a profile, upload a PDF CV, and submit an application to an open role.',
+      points: ['Create a candidate profile', 'Upload a PDF CV', 'Apply to an open role'],
+      mock: `<div class="workflow-preview-top"><div><span class="workflow-preview-kicker">CANDIDATE WORKSPACE</span><h4 class="workflow-preview-title">Application details</h4></div><span class="workflow-example-badge"><i class="bi bi-stars" aria-hidden="true"></i> Example</span></div>
+        <div class="workflow-mock-row"><span class="workflow-mock-icon"><i class="bi bi-person-vcard" aria-hidden="true"></i></span><span class="workflow-mock-copy"><strong>Ankit Singh</strong><small>Example profile · Backend Engineer</small></span><span class="workflow-mock-trailing"><i class="bi bi-check-circle" aria-hidden="true"></i></span></div>
+        <div class="workflow-mock-section"><span class="workflow-mock-label">Attached CV</span><div class="workflow-mock-row"><span class="workflow-mock-icon"><i class="bi bi-file-earmark-pdf" aria-hidden="true"></i></span><span class="workflow-mock-copy"><strong>ankit-singh-cv.pdf</strong><small>PDF document · Example file</small></span><span class="workflow-mock-trailing">Ready</span></div></div>`
+    },
+    {
+      name: 'ATS Screening',
+      title: 'See role alignment at a glance.',
+      description: 'The ATS compares an application with role requirements and shows a match score with matched and missing skills.',
+      points: ['Review the match score', 'See matched skills', 'Spot missing skills'],
+      mock: `<div class="workflow-preview-top"><div><span class="workflow-preview-kicker">ATS MATCH REVIEW</span><h4 class="workflow-preview-title">Role alignment</h4></div><span class="workflow-example-badge"><i class="bi bi-stars" aria-hidden="true"></i> Example</span></div>
+        <div class="workflow-score-row"><div class="workflow-score">76%</div><div class="workflow-score-copy"><strong>Example match score</strong><small>Compared with this role’s requirements</small></div></div>
+        <div class="workflow-mock-section"><span class="workflow-mock-label">Example skill signals</span><div class="workflow-mock-tags"><span class="is-positive">Java · Matched</span><span class="is-positive">REST APIs · Matched</span><span class="is-muted">Cloud · Missing</span></div></div>`
+    },
+    {
+      name: 'Review',
+      title: 'Bring candidate context into review.',
+      description: 'Recruiters can review the candidate profile, CV, role match details, and their remarks together.',
+      points: ['Open profile and CV context', 'Compare experience with the role', 'Add recruiter remarks'],
+      mock: `<div class="workflow-preview-top"><div><span class="workflow-preview-kicker">RECRUITER WORKSPACE</span><h4 class="workflow-preview-title">Candidate review</h4></div><span class="workflow-example-badge"><i class="bi bi-stars" aria-hidden="true"></i> Example</span></div>
+        <div class="workflow-mock-row"><span class="workflow-mock-icon"><i class="bi bi-person-lines-fill" aria-hidden="true"></i></span><span class="workflow-mock-copy"><strong>Ankit Singh · Example candidate</strong><small>Backend Engineer · Profile and CV available</small></span></div>
+        <div class="workflow-note"><strong><i class="bi bi-chat-left-text" aria-hidden="true"></i> Example recruiter remark</strong>Strong API experience; explore cloud experience in the next conversation.</div>`
+    },
+    {
+      name: 'Shortlist',
+      title: 'Update the status and notify the candidate.',
+      description: 'A recruiter can move an application to Shortlisted. HireStack sends a status email when the status is updated.',
+      points: ['Set the application to Shortlisted', 'Keep the status visible to the team', 'Send a status update by email'],
+      mock: `<div class="workflow-preview-top"><div><span class="workflow-preview-kicker">APPLICATION STATUS</span><h4 class="workflow-preview-title">Shortlist update</h4></div><span class="workflow-example-badge"><i class="bi bi-stars" aria-hidden="true"></i> Example</span></div>
+        <div class="workflow-mock-row"><span class="workflow-mock-icon"><i class="bi bi-bookmark-check" aria-hidden="true"></i></span><span class="workflow-mock-copy"><strong>Example application</strong><small>Backend Engineer · Ankit Singh</small></span><span class="workflow-status">SHORTLISTED</span></div>
+        <div class="workflow-note"><strong><i class="bi bi-envelope-check" aria-hidden="true"></i> Example notification</strong>A status update email is sent when the recruiter changes the application status.</div>`
+    },
+    {
+      name: 'Interview',
+      title: 'Keep interview details with the application.',
+      description: 'After shortlisting, the recruiter can schedule an interview and save its time, format, and meeting details.',
+      points: ['Choose the interview time', 'Add the format and interviewer', 'Save a location or meeting link'],
+      mock: `<div class="workflow-preview-top"><div><span class="workflow-preview-kicker">INTERVIEW DETAILS</span><h4 class="workflow-preview-title">Example interview</h4></div><span class="workflow-example-badge"><i class="bi bi-stars" aria-hidden="true"></i> Example</span></div>
+        <div class="workflow-detail-grid"><div class="workflow-detail"><small><i class="bi bi-calendar-event" aria-hidden="true"></i> Schedule</small><strong>Tue · 10:30 AM</strong></div><div class="workflow-detail"><small><i class="bi bi-camera-video" aria-hidden="true"></i> Format</small><strong>Video call</strong></div><div class="workflow-detail"><small><i class="bi bi-person" aria-hidden="true"></i> Interviewer</small><strong>Recruiting team</strong></div><div class="workflow-detail"><small><i class="bi bi-link-45deg" aria-hidden="true"></i> Meeting details</small><strong>Link saved with application</strong></div></div>`
+    },
+    {
+      name: 'Decision',
+      title: 'The recruiter makes the final decision.',
+      description: 'The recruiter records the outcome as Selected or Rejected. Matching helps inform the review; the decision stays with people.',
+      points: ['Choose Selected or Rejected', 'Save the outcome to the application', 'Keep the decision with its history'],
+      mock: `<div class="workflow-preview-top"><div><span class="workflow-preview-kicker">RECRUITER DECISION</span><h4 class="workflow-preview-title">Record an outcome</h4></div><span class="workflow-example-badge"><i class="bi bi-stars" aria-hidden="true"></i> Example</span></div>
+        <div class="workflow-mock-row"><span class="workflow-mock-icon"><i class="bi bi-person-check" aria-hidden="true"></i></span><span class="workflow-mock-copy"><strong>Example application</strong><small>Outcome is recorded by the recruiter</small></span></div>
+        <div class="workflow-decision-options"><div class="workflow-decision-option is-selected"><i class="bi bi-check-circle" aria-hidden="true"></i> Selected</div><div class="workflow-decision-option is-rejected"><i class="bi bi-x-circle" aria-hidden="true"></i> Rejected</div></div>`
+    }
+  ];
+
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const pinningQuery = window.matchMedia('(max-width: 1024px), (max-height: 680px)');
+  const isPinningEnabled = () => !reducedMotion && !pinningQuery.matches;
+  let activeIndex = -1;
+  let transitionId = 0;
+  let scrollFrame = 0;
+  let resizeFrame = 0;
+
+  const updateConnector = () => {
+    const stepper = tabs[0].parentElement;
+    const firstRect = tabs[0].getBoundingClientRect();
+    const lastRect = tabs[tabs.length - 1].getBoundingClientRect();
+    const stepperRect = stepper.getBoundingClientRect();
+    const firstCenter = firstRect.left - stepperRect.left + stepper.scrollLeft + firstRect.width / 2;
+    const lastCenter = lastRect.left - stepperRect.left + stepper.scrollLeft + lastRect.width / 2;
+    const activeRect = tabs[Math.max(activeIndex, 0)].getBoundingClientRect();
+    const activeCenter = activeRect.left - stepperRect.left + stepper.scrollLeft + activeRect.width / 2;
+    const iconRect = tabs[0].querySelector('.workflow-step-icon').getBoundingClientRect();
+
+    stepper.style.setProperty('--workflow-line-start', `${firstCenter}px`);
+    stepper.style.setProperty('--workflow-line-width', `${lastCenter - firstCenter}px`);
+    stepper.style.setProperty('--workflow-progress', `${activeCenter - firstCenter}px`);
+    stepper.style.setProperty('--workflow-line-top', `${iconRect.top - stepperRect.top + iconRect.height / 2}px`);
+  };
+
+  const showStep = (index, moveFocus = false) => {
+    const nextIndex = (index + steps.length) % steps.length;
+    if (nextIndex === activeIndex) {
+      if (moveFocus) tabs[nextIndex].focus();
+      return;
+    }
+    activeIndex = nextIndex;
+    tabs.forEach((tab, tabIndex) => {
+      const selected = tabIndex === activeIndex;
+      tab.classList.toggle('is-active', selected);
+      tab.setAttribute('aria-selected', String(selected));
+      tab.tabIndex = selected ? 0 : -1;
+      if (selected) panel.setAttribute('aria-labelledby', tab.id);
+    });
+    if (moveFocus) tabs[activeIndex].focus();
+    updateConnector();
+
+    const step = steps[activeIndex];
+    const currentTransition = ++transitionId;
+    stage.classList.add('is-switching');
+    window.setTimeout(() => {
+      if (currentTransition !== transitionId) return;
+      panel.innerHTML = `<span class="workflow-copy-kicker">${step.name}</span>
+        <h3>${step.title}</h3>
+        <p>${step.description}</p>
+        <ul class="workflow-checks">${step.points.map(point => `<li><i class="bi bi-check-circle-fill" aria-hidden="true"></i><span>${point}</span></li>`).join('')}</ul>
+        <a class="btn btn-primary workflow-cta" href="/register.html">Create your profile <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>`;
+      visual.innerHTML = `<article class="workflow-preview-card">${step.mock}</article>`;
+      updateWorkflowCta();
+      window.requestAnimationFrame(() => stage.classList.remove('is-switching'));
+    }, reducedMotion ? 0 : 170);
+  };
+
+  const updateStepFromScroll = () => {
+    if (!isPinningEnabled()) return;
+    const sectionStart = window.scrollY + section.getBoundingClientRect().top;
+    const scrollDistance = Math.max(1, section.offsetHeight - stage.parentElement.offsetHeight);
+    const progress = Math.max(0, Math.min(1, (window.scrollY - sectionStart) / scrollDistance));
+    showStep(Math.min(steps.length - 1, Math.floor(progress * steps.length)));
+  };
+
+  const onScroll = () => {
+    if (scrollFrame) return;
+    scrollFrame = window.requestAnimationFrame(() => {
+      scrollFrame = 0;
+      updateStepFromScroll();
+    });
+  };
+
+  const scrollToStep = index => {
+    const scrollDistance = Math.max(0, section.offsetHeight - stage.parentElement.offsetHeight);
+    const sectionStart = window.scrollY + section.getBoundingClientRect().top;
+    const target = sectionStart + scrollDistance * (index + 0.5) / steps.length;
+    window.scrollTo({ top: target, behavior: reducedMotion ? 'auto' : 'smooth' });
+  };
+
+  const selectStep = (index, moveFocus = false) => {
+    if (isPinningEnabled()) {
+      if (moveFocus) tabs[index].focus();
+      scrollToStep(index);
+    } else {
+      showStep(index, moveFocus);
+    }
+  };
+
+  tabs.forEach((tab, index) => {
+    tab.addEventListener('click', () => selectStep(index));
+    tab.addEventListener('keydown', event => {
+      let nextIndex = null;
+      if (event.key === 'ArrowRight') nextIndex = (index + 1) % tabs.length;
+      if (event.key === 'ArrowLeft') nextIndex = (index - 1 + tabs.length) % tabs.length;
+      if (event.key === 'Home') nextIndex = 0;
+      if (event.key === 'End') nextIndex = tabs.length - 1;
+      if (nextIndex === null) return;
+      event.preventDefault();
+      selectStep(nextIndex, true);
+    });
+  });
+
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', () => {
+    if (resizeFrame) return;
+    resizeFrame = window.requestAnimationFrame(() => {
+      resizeFrame = 0;
+      updateConnector();
+      updateStepFromScroll();
+    });
+  }, { passive: true });
+
+  if (reducedMotion) {
+    section.classList.add('is-visible');
+  } else if ('IntersectionObserver' in window) {
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (entry.target !== section) return;
+        if (entry.isIntersecting) section.classList.add('is-visible');
+      });
+    }, { threshold: 0, rootMargin: '0px 0px 80px 0px' });
+    observer.observe(section);
+  } else {
+    section.classList.add('is-visible');
+  }
+
+  showStep(0);
+  updateStepFromScroll();
+}
+setupWorkflowSection();
 </script>
 </body>
 </html>

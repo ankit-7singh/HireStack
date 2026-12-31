@@ -42,7 +42,7 @@ function adminNav(active) {
 function adminSidebar(active) {
     return `
     <aside class="sidebar">
-        <a class="brand" href="/dashboard.html">
+        <a class="brand" href="/">
             <img src="/logo.png"
                  alt="HireStack"
                  class="brand-logo">
@@ -122,100 +122,16 @@ function ensureProfileModalStyles() {
 }
 
 
-function renderModernProfileHtml(p) {
-    const name = p.name || 'Candidate';
-    const initials = name.split(/\s+/).slice(0, 2).map(s => s[0]?.toUpperCase() || '').join('') || 'HS';
-    const skills = parseJsonArray(p.skillsJson);
-    const prevOrgs = parseJsonArray(p.previousOrganisations);
-    const edu = parseJsonArray(p.educationJson);
-    const certs = parseJsonArray(p.certificationsJson);
-    const fmtMoney = v => (v == null ? 'Not specified' : '₹' + Number(v).toLocaleString('en-IN'));
-
-    return `
-        <div class="hs-pm-header">
-            <div class="hs-pm-avatar">${escapeHtml(initials)}</div>
-            <div class="flex-grow-1 min-w-0">
-                <div class="d-flex flex-wrap align-items-center gap-2">
-                    <h4 class="mb-0 text-white fw-bold">${escapeHtml(name)}</h4>
-                    ${p.status ? `<span class="badge bg-light text-dark">${escapeHtml(p.status)}</span>` : ''}
-                </div>
-                <div class="small text-white-50 mt-1">${escapeHtml(p.headline || 'No headline set')}</div>
-                <div class="small text-white-50">${escapeHtml(p.email || '')} · ${escapeHtml((p.countryCode || '') + ' ' + (p.phoneNumber || '—'))}</div>
-            </div>
-        </div>
-
-        <div class="hs-pm-kpis">
-            <div class="hs-pm-kpi">
-                <div class="hs-pm-kpi-label">Experience</div>
-                <div class="hs-pm-kpi-val">${p.totalExperienceYears != null ? escapeHtml(p.totalExperienceYears) + ' yrs' : '—'}</div>
-            </div>
-            <div class="hs-pm-kpi">
-                <div class="hs-pm-kpi-label">Current CTC</div>
-                <div class="hs-pm-kpi-val">${fmtMoney(p.currentCtc)}</div>
-            </div>
-            <div class="hs-pm-kpi">
-                <div class="hs-pm-kpi-label">Expected CTC</div>
-                <div class="hs-pm-kpi-val">${fmtMoney(p.expectedSalary)}</div>
-            </div>
-        </div>
-
-        <div class="hs-pm-grid">
-            <div>
-                <div class="hs-pm-item-label">Current Organisation</div>
-                <div class="hs-pm-item-val">${escapeHtml(p.currentOrganisation || '—')}</div>
-            </div>
-            <div>
-                <div class="hs-pm-item-label">Current Designation</div>
-                <div class="hs-pm-item-val">${escapeHtml(p.currentDesignation || '—')}</div>
-            </div>
-            <div>
-                <div class="hs-pm-item-label">Preferred Location</div>
-                <div class="hs-pm-item-val">${escapeHtml(p.preferredLocation || '—')}</div>
-            </div>
-            <div>
-                <div class="hs-pm-item-label">Notice Period</div>
-                <div class="hs-pm-item-val">${p.noticePeriodDays != null ? escapeHtml(p.noticePeriodDays) + ' days' : '—'}</div>
-            </div>
-        </div>
-
-        <div class="hs-pm-section">
-            <div class="hs-pm-section-title">Skills</div>
-            ${skills.length
-                ? skills.map(s => `<span class="hs-pm-chip">${escapeHtml(s)}</span>`).join('')
-                : '<span class="small text-muted">No skills added.</span>'}
-        </div>
-
-        <div class="hs-pm-section">
-            <div class="hs-pm-section-title">Education</div>
-            ${edu.length
-                ? `<ul class="mb-0 ps-3 small">${edu.map(x => `<li class="mb-1">${escapeHtml(x)}</li>`).join('')}</ul>`
-                : '<span class="small text-muted">No education records added.</span>'}
-        </div>
-
-        <div class="hs-pm-section">
-            <div class="hs-pm-section-title">Previous Organisations</div>
-            ${prevOrgs.length
-                ? `<ul class="mb-0 ps-3 small">${prevOrgs.map(x => `<li class="mb-1">${escapeHtml(x)}</li>`).join('')}</ul>`
-                : '<span class="small text-muted">No previous organisations listed.</span>'}
-        </div>
-
-        <div class="hs-pm-section">
-            <div class="hs-pm-section-title">Certifications</div>
-            ${certs.length
-                ? `<ul class="mb-0 ps-3 small">${certs.map(x => `<li class="mb-1">${escapeHtml(x)}</li>`).join('')}</ul>`
-                : '<span class="small text-muted">No certifications added.</span>'}
-        </div>
-    `;
+function renderModernProfileHtml(profile) {
+    return HireStackProfileCard.render(profile);
 }
-
-
 function ensureAdminProfileModal() {
     ensureProfileModalStyles();
     let el = document.getElementById('candidateProfileModal');
     if (el) return el;
 
     el = document.createElement('div');
-    el.className = 'modal fade';
+    el.className = 'modal fade candidate-profile-modal';
     el.id = 'candidateProfileModal';
     el.tabIndex = -1;
     el.setAttribute('aria-hidden', 'true');
@@ -599,7 +515,7 @@ async function loadAdminJobs() {
             'adminJobs'
         );
 
-    if (!el) return;
+    if (!el) return [];
 
     const r =
         await api('/api/admin/jobs');
@@ -609,7 +525,7 @@ async function loadAdminJobs() {
         el.innerHTML =
             '<div class="empty">Unable to load jobs.</div>';
 
-        return;
+        return [];
     }
 
     const items =
@@ -658,12 +574,19 @@ async function loadAdminJobs() {
                         : ''
                     }
 
+                    ${typeof openEditAdminJob === 'function' ? `
+                        <button type="button" class="btn btn-sm btn-outline-primary" data-edit-job="${Number(j.id)}" onclick="openEditAdminJob(${Number(j.id)})">
+                            <i class="bi bi-pencil"></i> Edit
+                        </button>
+                    ` : ''}
+
                 </div>
 
             </div>
         `).join('')
         ||
         '<div class="empty">No jobs found.</div>';
+    return items;
 }
 
 
@@ -692,7 +615,8 @@ async function adminCloseJob(id) {
             'success'
         );
 
-        await loadAdminJobs();
+        const refreshedJobs = await loadAdminJobs();
+        if (typeof adminJobsCache !== 'undefined') adminJobsCache = refreshedJobs;
 
         if (typeof loadAdminAudit === 'function') {
             await loadAdminAudit();
@@ -753,7 +677,7 @@ async function loadAdminApplications() {
         }
 
         return `
-        <div class="app-card">
+        <div class="app-card admin-application-card">
             <div class="app-card-header">
                 <div>
                     <h3>${escapeHtml(a.employeeName || 'Candidate')}</h3>
@@ -778,8 +702,8 @@ async function loadAdminApplications() {
 
             ${matched.length || missing.length ? `
             <div class="ats-reasons mt-2">
-                ${matched.map(x => `<span><i class="bi bi-check2"></i> ${escapeHtml(x)}</span>`).join('')}
-                ${missing.map(x => `<span><i class="bi bi-dash"></i> ${escapeHtml(x)}</span>`).join('')}
+                ${matched.map(x => `<span class="admin-skill-match"><i class="bi bi-check2"></i> ${escapeHtml(x)}</span>`).join('')}
+                ${missing.map(x => `<span class="admin-skill-missing"><i class="bi bi-dash"></i> ${escapeHtml(x)}</span>`).join('')}
             </div>` : ''}
 
             <div class="action-row mt-3">
@@ -931,9 +855,14 @@ function auditQuery() {
             'auditEntity'
         )?.value;
 
-    const account =
+    const accountEmail =
         document.getElementById(
-            'auditAccount'
+            'auditAccountEmail'
+        )?.value;
+
+    const accountMatch =
+        document.getElementById(
+            'auditAccountMatch'
         )?.value;
 
     const from =
@@ -954,11 +883,9 @@ function auditQuery() {
         params.set('entityType', entity);
     }
 
-    if (account) {
-        params.set(
-            'accountId',
-            account
-        );
+    if (accountEmail?.trim()) {
+        params.set('accountEmail', accountEmail.trim());
+        params.set('accountMatch', accountMatch || 'EQUALS');
     }
 
     if (from) {
@@ -973,150 +900,100 @@ function auditQuery() {
 }
 
 
-async function loadAuditAccounts() {
+let auditPage = 0;
+let auditHasMore = false;
+let auditLoading = false;
+let auditRequestId = 0;
+let legacyAuditItems = null;
 
-    const select =
-        document.getElementById(
-            'auditAccount'
-        );
-
-    if (!select) return;
-
-    const r =
-        await api('/api/admin/users');
-
-    if (!r.ok) return;
-
-    const users =
-        await r.json();
-
-    select.innerHTML =
-        '<option value="">All accounts</option>'
-        +
-        users.map(u => `
-            <option value="${Number(u.id)}">
-                ${escapeHtml(u.name)}
-                — ${escapeHtml(u.email)}
-            </option>
-        `).join('');
-}
-
-
-async function loadAdminAudit() {
-
-    const el =
-        document.getElementById(
-            'audit'
-        );
-
+async function loadAdminAudit(append = false) {
+    const el = document.getElementById('audit');
     if (!el) return;
 
-    const query =
-        auditQuery();
-
-    const url =
-        '/api/admin/audit'
-        + (
-            query.toString()
-            ? '?' + query.toString()
-            : ''
-        );
-
-    const r =
-        await api(url);
-
-    if (!r.ok) {
-
-        el.innerHTML =
-            '<div class="empty">Unable to load audit activity.</div>';
-
-        return;
+    if (append && (auditLoading || !auditHasMore)) return;
+    const requestId = ++auditRequestId;
+    const requestedPage = append ? auditPage + 1 : 0;
+    if (!append) {
+        auditPage = 0;
+        auditHasMore = false;
+        legacyAuditItems = null;
+        el.innerHTML = '<div class="empty">Loading audit activity...</div>';
     }
 
-    const items =
-        await r.json();
+    const query = auditQuery();
+    query.set('page', String(requestedPage));
+    const url = '/api/admin/audit?' + query.toString();
+    auditLoading = true;
 
-    el.innerHTML =
-        items.map(x => `
+    try {
+        let result;
+        if (append && legacyAuditItems) {
+            result = legacyAuditItems;
+        } else {
+            const response = await api(url);
+            if (!response.ok) {
+                const errorBody = await response.json().catch(() => null);
+                throw new Error(errorBody?.message || `Audit activity could not be loaded (HTTP ${response.status}).`);
+            }
+            result = await response.json();
+        }
+
+        if (requestId !== auditRequestId) return;
+        let items;
+        if (Array.isArray(result)) {
+            legacyAuditItems = result;
+            const offset = requestedPage * 12;
+            items = result.slice(offset, offset + 12);
+            auditHasMore = offset + items.length < result.length;
+        } else if (result && Array.isArray(result.items) && typeof result.hasMore === 'boolean') {
+            items = result.items;
+            auditHasMore = result.hasMore;
+        } else {
+            throw new Error('The audit response was not a valid page.');
+        }
+        auditPage = requestedPage;
+
+        const rows = items.map(item => `
             <div class="list-row">
-
                 <div class="list-row-main">
-
-                    <strong>
-                        ${escapeHtml(
-                            x.action
-                        )}
-                    </strong>
-
+                    <strong>${escapeHtml(item.action || 'Activity')}</strong>
                     <small>
-                        ${
-                            escapeHtml(
-                                x.actorName ||
-                                x.actorEmail ||
-                                'System'
-                            )
-                        }
-
-                        ${
-                            x.actorEmail
-                            ? ' · ' +
-                              escapeHtml(
-                                  x.actorEmail
-                              )
-                            : ''
-                        }
-
+                        ${escapeHtml(item.actorName || item.actorEmail || 'System')}
+                        ${item.actorEmail ? ' · ' + escapeHtml(item.actorEmail) : ''}
                         ·
-
-                        ${
-                            x.affectedAccountName
-                            ? 'Affected: ' +
-                              escapeHtml(
-                                  x.affectedAccountName
-                              )
-                            : ''
-                        }
-
-                        ${
-                            x.affectedAccountEmail
-                            ? ' (' +
-                              escapeHtml(
-                                  x.affectedAccountEmail
-                              ) +
-                              ')'
-                            : ''
-                        }
-
-                        ·
-                        ${escapeHtml(
-                            x.description || ''
-                        )}
-
-                        ·
-                        ${
-                            x.createdAt
-                            ? new Date(
-                                x.createdAt
-                            ).toLocaleString()
-                            : ''
-                        }
+                        ${item.affectedAccountName ? 'Affected: ' + escapeHtml(item.affectedAccountName) : ''}
+                        ${item.affectedAccountEmail ? ' (' + escapeHtml(item.affectedAccountEmail) + ')' : ''}
+                        · ${escapeHtml(item.description || '')}
+                        · ${item.createdAt ? new Date(item.createdAt).toLocaleString() : ''}
                     </small>
-
                 </div>
-
-                <span class="badge-status info">
-                    ${escapeHtml(
-                        x.entityType ||
-                        'SYSTEM'
-                    )}
-                </span>
-
+                <span class="badge-status info">${escapeHtml(item.entityType || 'SYSTEM')}</span>
             </div>
-        `).join('')
-        ||
-        '<div class="empty">No audit records found.</div>';
+        `).join('');
+        if (!append && items.length === 0) {
+            el.innerHTML = '<div class="empty">No audit records found.</div>';
+            return;
+        }
+        if (!append) el.innerHTML = '';
+        el.querySelector('.audit-load-more-wrap')?.remove();
+        el.insertAdjacentHTML('beforeend', rows);
+        if (auditHasMore) {
+            el.insertAdjacentHTML('beforeend', '<div class="audit-load-more-wrap text-center py-3"><button class="btn btn-soft btn-sm" onclick="loadAdminAudit(true)">Load more</button></div>');
+        }
+    } catch (error) {
+        if (requestId !== auditRequestId) return;
+        console.error('Unable to load audit activity:', error);
+        const message = escapeHtml(error.message || 'Unable to load audit activity. Please try again.');
+        if (append) {
+            el.querySelector('.audit-load-more-wrap')?.remove();
+            el.insertAdjacentHTML('beforeend', `<div class="empty">${message}</div>`);
+        } else {
+            el.innerHTML = `<div class="empty">${message}</div>`;
+        }
+    } finally {
+        if (requestId === auditRequestId) auditLoading = false;
+    }
 }
-
 
 function exportAuditCsv() {
 

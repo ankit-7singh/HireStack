@@ -7,9 +7,9 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Recruiter · HireStack</title>
 
-  <link rel="stylesheet" href="/webjars/bootstrap/5.3.3/css/bootstrap.min.css">
-  <link rel="stylesheet" href="/webjars/bootstrap-icons/1.11.3/font/bootstrap-icons.css">
-  <link rel="stylesheet" href="/css/theme.css">
+  <link rel="stylesheet" href="/webjars/bootstrap/5.3.3/css/bootstrap.min.css?v=2">
+  <link rel="stylesheet" href="/webjars/bootstrap-icons/1.11.3/font/bootstrap-icons.css?v=2">
+  <link rel="stylesheet" href="/css/theme.css?v=33">
 
   <style>
     #editJobModal .modal-dialog {
@@ -36,12 +36,12 @@
   </style>
 </head>
 
-<body>
+<body class="workspace-page">
 
   <div class="app-shell">
 
     <aside class="sidebar">
-      <a class="brand" href="/dashboard.html">
+      <a class="brand" href="/">
         <img src="/logo.png" alt="HireStack" class="brand-logo">
       </a>
 
@@ -243,7 +243,7 @@
   </div>
 
   <!-- CANDIDATE PROFILE MODAL -->
-  <div class="modal fade" id="candidateProfileModal" tabindex="-1" aria-hidden="true">
+  <div class="modal fade candidate-profile-modal" id="candidateProfileModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
       <div class="modal-content border-0 shadow-lg">
         <div class="modal-header border-0 pb-0">
@@ -258,8 +258,10 @@
     </div>
   </div>
 
-  <script src="/webjars/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
-  <script src="/js/api.js?v=role-nav-2"></script>
+  <script src="/webjars/bootstrap/5.3.3/js/bootstrap.bundle.min.js?v=2"></script>
+  <script src="/js/api.js?v=2"></script>
+<script src="/js/loaders.js?v=4"></script>
+<script src="/js/profile-card.js?v=1"></script>
 
   <script>
     let selectedJobId = null;
@@ -526,102 +528,27 @@
       `;
     }
 
-    function ensureRecruiterProfileStyles() {
-      if (document.getElementById('hsProfileModalStyles')) return;
-      const style = document.createElement('style');
-      style.id = 'hsProfileModalStyles';
-      style.textContent = `
-        .hs-pm-header { display:flex; align-items:center; gap:14px; padding:16px 18px; border-radius:14px; background:linear-gradient(135deg,#0f172a 0%,#1e293b 100%); color:#fff; margin-bottom:16px; }
-        .hs-pm-avatar { width:54px; height:54px; border-radius:14px; flex:0 0 auto; background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.22); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:19px; }
-        .hs-pm-kpis { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin-bottom:16px; }
-        @media (max-width:576px) { .hs-pm-kpis { grid-template-columns:1fr; } }
-        .hs-pm-kpi { border:1px solid #e5e7eb; border-radius:12px; padding:12px 14px; background:#f8fafc; }
-        .hs-pm-kpi-label { font-size:11px; text-transform:uppercase; letter-spacing:.05em; color:#64748b; font-weight:600; }
-        .hs-pm-kpi-val { font-size:16px; font-weight:700; color:#0f172a; margin-top:2px; }
-        .hs-pm-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px 18px; margin-bottom:16px; }
-        @media (max-width:576px) { .hs-pm-grid { grid-template-columns:1fr; } }
-        .hs-pm-item-label { font-size:12px; color:#64748b; }
-        .hs-pm-item-val { font-size:14px; font-weight:600; color:#111827; }
-        .hs-pm-section { border-top:1px solid #eef2f6; padding-top:14px; margin-top:14px; }
-        .hs-pm-section-title { font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:#475569; margin-bottom:8px; }
-        .hs-pm-chip { display:inline-flex; align-items:center; padding:4px 10px; border-radius:999px; font-size:12px; font-weight:500; background:#eff6ff; color:#1d4ed8; border:1px solid #dbeafe; margin:0 6px 6px 0; }
-      `;
-      document.head.appendChild(style);
-    }
-
     async function openCandidateProfile(userId) {
-      if (!userId) {
-        showToast('Candidate ID is missing for this application.', 'error');
+      if (!Number(userId)) {
+        showToast('Candidate profile is unavailable for this application.', 'error');
         return;
       }
-      ensureRecruiterProfileStyles();
       const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('candidateProfileModal'));
-      document.getElementById('cpName').textContent = 'Candidate Profile';
+      document.getElementById('cpName').textContent = 'Candidate profile';
       document.getElementById('cpSubtitle').textContent = '';
-      document.getElementById('cpBody').innerHTML = '<div class="small text-muted py-3">Loading profile…</div>';
+      const body = document.getElementById('cpBody');
+      body.innerHTML = '<div class="candidate-profile-loading"><span class="hs-analysis-dots" aria-hidden="true"><i></i><i></i><i></i></span><span>Loading candidate profile...</span></div>';
       modal.show();
-
-      const r = await api('/api/profile/candidates/' + Number(userId));
-      if (!r.ok) {
-        const errText = await r.text().catch(() => '');
-        document.getElementById('cpBody').innerHTML =
-          `<div class="alert alert-danger mb-0">Unable to load candidate profile (HTTP ${r.status}). ${escapeHtml(errText)}</div>`;
-        return;
+      try {
+        const response = await api('/api/profile/candidates/' + Number(userId));
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        const profile = await response.json();
+        document.getElementById('cpSubtitle').textContent = profile.headline || 'Candidate details';
+        body.innerHTML = HireStackProfileCard.render(profile);
+      } catch (error) {
+        body.innerHTML = `<div class="candidate-profile-error" role="alert">Unable to load candidate profile. ${escapeHtml(error.message || 'Please try again.')}</div>`;
       }
-
-      const p = await r.json();
-      const name = p.name || 'Candidate';
-      const initials = name.split(/\s+/).slice(0, 2).map(s => s[0]?.toUpperCase() || '').join('') || 'HS';
-      const skills = parseJsonArray(p.skillsJson);
-      const prevOrgs = parseJsonArray(p.previousOrganisations);
-      const edu = parseJsonArray(p.educationJson);
-      const certs = parseJsonArray(p.certificationsJson);
-      const fmtMoney = v => v == null ? 'Not specified' : '₹' + Number(v).toLocaleString('en-IN');
-
-      document.getElementById('cpName').textContent = name;
-      document.getElementById('cpSubtitle').textContent = `${p.headline || 'No headline set'} · ${p.email || ''}`;
-      document.getElementById('cpBody').innerHTML = `
-        <div class="hs-pm-header">
-          <div class="hs-pm-avatar">${escapeHtml(initials)}</div>
-          <div class="flex-grow-1 min-w-0">
-            <div class="d-flex flex-wrap align-items-center gap-2">
-              <h4 class="mb-0 text-white fw-bold">${escapeHtml(name)}</h4>
-              ${p.status ? `<span class="badge bg-light text-dark">${escapeHtml(p.status)}</span>` : ''}
-            </div>
-            <div class="small text-white-50 mt-1">${escapeHtml(p.headline || 'No headline set')}</div>
-            <div class="small text-white-50">${escapeHtml(p.email || '')} · ${escapeHtml((p.countryCode || '') + ' ' + (p.phoneNumber || '—'))}</div>
-          </div>
-        </div>
-        <div class="hs-pm-kpis">
-          <div class="hs-pm-kpi"><div class="hs-pm-kpi-label">Experience</div><div class="hs-pm-kpi-val">${p.totalExperienceYears != null ? escapeHtml(p.totalExperienceYears) + ' yrs' : '—'}</div></div>
-          <div class="hs-pm-kpi"><div class="hs-pm-kpi-label">Current CTC</div><div class="hs-pm-kpi-val">${fmtMoney(p.currentCtc)}</div></div>
-          <div class="hs-pm-kpi"><div class="hs-pm-kpi-label">Expected CTC</div><div class="hs-pm-kpi-val">${fmtMoney(p.expectedSalary)}</div></div>
-        </div>
-        <div class="hs-pm-grid">
-          <div><div class="hs-pm-item-label">Current Organisation</div><div class="hs-pm-item-val">${escapeHtml(p.currentOrganisation || '—')}</div></div>
-          <div><div class="hs-pm-item-label">Current Designation</div><div class="hs-pm-item-val">${escapeHtml(p.currentDesignation || '—')}</div></div>
-          <div><div class="hs-pm-item-label">Preferred Location</div><div class="hs-pm-item-val">${escapeHtml(p.preferredLocation || '—')}</div></div>
-          <div><div class="hs-pm-item-label">Notice Period</div><div class="hs-pm-item-val">${p.noticePeriodDays != null ? escapeHtml(p.noticePeriodDays) + ' days' : '—'}</div></div>
-        </div>
-        <div class="hs-pm-section">
-          <div class="hs-pm-section-title">Skills</div>
-          ${skills.length ? skills.map(s => `<span class="hs-pm-chip">${escapeHtml(s)}</span>`).join('') : '<span class="small text-muted">No skills added.</span>'}
-        </div>
-        <div class="hs-pm-section">
-          <div class="hs-pm-section-title">Education</div>
-          ${edu.length ? `<ul class="mb-0 ps-3 small">${edu.map(x => `<li class="mb-1">${escapeHtml(x)}</li>`).join('')}</ul>` : '<span class="small text-muted">No education records added.</span>'}
-        </div>
-        <div class="hs-pm-section">
-          <div class="hs-pm-section-title">Previous Organisations</div>
-          ${prevOrgs.length ? `<ul class="mb-0 ps-3 small">${prevOrgs.map(x => `<li class="mb-1">${escapeHtml(x)}</li>`).join('')}</ul>` : '<span class="small text-muted">No previous organisations listed.</span>'}
-        </div>
-        <div class="hs-pm-section">
-          <div class="hs-pm-section-title">Certifications</div>
-          ${certs.length ? `<ul class="mb-0 ps-3 small">${certs.map(x => `<li class="mb-1">${escapeHtml(x)}</li>`).join('')}</ul>` : '<span class="small text-muted">No certifications added.</span>'}
-        </div>
-      `;
     }
-
     async function changeApplicationStatus(id) {
       const status = document.getElementById('status-' + id).value;
       const r = await api('/api/applications/' + id + '/status', {

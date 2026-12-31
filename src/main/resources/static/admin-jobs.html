@@ -9,13 +9,13 @@
 <title>Jobs Management · HireStack</title>
 
 <link rel="stylesheet"
-      href="/webjars/bootstrap/5.3.3/css/bootstrap.min.css">
+      href="/webjars/bootstrap/5.3.3/css/bootstrap.min.css?v=2">
 
 <link rel="stylesheet"
-      href="/webjars/bootstrap-icons/1.11.3/font/bootstrap-icons.css">
+      href="/webjars/bootstrap-icons/1.11.3/font/bootstrap-icons.css?v=2">
 
 <link rel="stylesheet"
-      href="/css/theme.css">
+      href="/css/theme.css?v=33">
 
 <style>
   #editJobModal .modal-dialog {
@@ -39,13 +39,13 @@
 </style>
 </head>
 
-<body>
+<body class="workspace-page admin-page">
 
 <div class="app-shell">
 
 <aside class="sidebar">
 
-    <a class="brand" href="/dashboard.html">
+    <a class="brand" href="/">
         <img src="/logo.png"
              alt="HireStack"
              class="brand-logo">
@@ -98,7 +98,7 @@
         </div>
 
         <button class="btn btn-soft btn-sm"
-                onclick="loadAdminJobs()">
+                onclick="refreshAdminJobs()">
 
             <i class="bi bi-arrow-clockwise"></i>
             Refresh
@@ -199,13 +199,18 @@
   </div>
 </div>
 
-<script src="/webjars/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
-<script src="/js/api.js?v=role-nav-2"></script>
-<script src="/js/admin.js"></script>
+<script src="/webjars/bootstrap/5.3.3/js/bootstrap.bundle.min.js?v=2"></script>
+<script src="/js/api.js?v=2"></script>
+<script src="/js/loaders.js?v=4"></script>
+<script src="/js/admin.js?v=2"></script>
 
 <script>
 let adminJobsCache = [];
 let editJobModal = null;
+
+async function refreshAdminJobs() {
+    adminJobsCache = await loadAdminJobs();
+}
 
 function parseCsvSkills(jsonStr) {
     if (!jsonStr) return '';
@@ -302,31 +307,9 @@ async function initAdminJobs() {
 
     document.getElementById('adminNav').innerHTML = adminNav('jobs');
 
-    const r = await api('/api/admin/jobs');
-    if (r.ok) {
-        adminJobsCache = await r.json();
-    }
+    await refreshAdminJobs();
 
-    await loadAdminJobs();
 
-    // Inject Edit buttons into rendered rows if admin.js doesn't already render them
-    const container = document.getElementById('adminJobs');
-    if (container && adminJobsCache.length && !container.querySelector('[data-edit-job]')) {
-        container.innerHTML = adminJobsCache.map(j => `
-            <div class="list-row">
-                <div class="list-row-main">
-                    <strong>${escapeHtml(j.title)}</strong>
-                    <small>${escapeHtml(j.status)} · ${escapeHtml(j.location || 'Location not specified')} · ${escapeHtml(j.employmentType || 'Not specified')}</small>
-                </div>
-                <div class="action-row">
-                    <span class="badge-status ${statusClass(j.status)}">${escapeHtml(j.status)}</span>
-                    <button type="button" class="btn btn-sm btn-outline-primary" data-edit-job="${Number(j.id)}" onclick="openEditAdminJob(${Number(j.id)})">
-                        <i class="bi bi-pencil"></i> Edit
-                    </button>
-                </div>
-            </div>
-        `).join('');
-    }
 }
 
 initAdminJobs();

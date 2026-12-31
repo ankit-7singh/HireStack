@@ -7,4 +7,5 @@ import java.util.*;
 public interface InterviewRepository extends JpaRepository<Interview, Long> {
     List<Interview> findAllByOrderByScheduledAtAsc();
     List<Interview> findByApplicationIdOrderByScheduledAtAsc(Long applicationId); void deleteByApplicationId(Long applicationId);
+    List<Interview> findByApplicationIdInOrderByScheduledAtAsc(java.util.Collection<Long> applicationIds);
 }

@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Applications · HireStack</title>
-<link rel="stylesheet" href="/webjars/bootstrap/5.3.3/css/bootstrap.min.css">
-<link rel="stylesheet" href="/webjars/bootstrap-icons/1.11.3/font/bootstrap-icons.css">
-<link rel="stylesheet" href="/css/theme.css">
+<link rel="stylesheet" href="/webjars/bootstrap/5.3.3/css/bootstrap.min.css?v=2">
+<link rel="stylesheet" href="/webjars/bootstrap-icons/1.11.3/font/bootstrap-icons.css?v=2">
+<link rel="stylesheet" href="/css/theme.css?v=33">
 </head>
-<body>
+<body class="workspace-page">
 <div class="app-shell">
 <aside class="sidebar">
-  <a class="brand" href="/dashboard.html"><img src="/logo.png" alt="HireStack" class="brand-logo"></a>
+  <a class="brand" href="/"><img src="/logo.png" alt="HireStack" class="brand-logo"></a>
   <nav>
     <a href="/dashboard.html"><i class="bi bi-grid"></i><span>Dashboard</span></a>
     <a href="/profile.html" data-role-link="EMPLOYEE" hidden><i class="bi bi-person"></i><span>Profile</span></a>
@@ -58,26 +58,54 @@
     </div>
   </div>
 </div>
-<script src="/webjars/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
-<script src="/js/api.js?v=role-nav-2"></script>
+<div class="modal fade candidate-profile-modal" id="candidateProfileModal" tabindex="-1" aria-labelledby="candidateProfileTitle" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div><div class="eyebrow">CANDIDATE PROFILE</div><h2 class="modal-title" id="candidateProfileTitle">Candidate profile</h2><p class="candidate-profile-subtitle" id="candidateProfileSubtitle"></p></div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close profile"></button>
+      </div>
+      <div class="modal-body" id="candidateProfileBody" aria-live="polite"></div>
+    </div>
+  </div>
+</div>
+<script src="/webjars/bootstrap/5.3.3/js/bootstrap.bundle.min.js?v=2"></script>
+<script src="/js/api.js?v=2"></script>
+<script src="/js/loaders.js?v=4"></script>
+<script src="/js/profile-card.js?v=1"></script>
 <script>
 let jobs = [];
 let interviewModal;
 let isSchedulingInterview = false;
+let applicationLoadRequest = 0;
 
 async function init() {
-    const user = await requireUser();
+    const target = document.getElementById('applications');
+    target.innerHTML = '<div class="empty">Loading recruiter workspace...</div>';
+    let user;
+    let jobsResponse;
+    try {
+        [user, jobsResponse] = await Promise.all([
+            requireUser(),
+            api('/api/jobs/mine')
+        ]);
+    } catch {
+        target.innerHTML = '<div class="empty" role="alert">Could not load recruiter jobs. Check your connection and try again.</div>';
+        return;
+    }
     if (!user) return;
     renderUserBadge(user);
     setupSidebarRoleLinks(user);
-    const target = document.getElementById('applications');
-    target.innerHTML = '<div class="empty">Loading your jobs…</div>';
-    const response = await api('/api/jobs/mine');
-    if (!response.ok) {
-        target.innerHTML = '<div class="empty">Unable to load your jobs.</div>';
+    if (!jobsResponse.ok) {
+        target.innerHTML = `<div class="empty" role="alert">Unable to load your jobs (HTTP ${jobsResponse.status}).</div>`;
         return;
     }
-    jobs = await response.json();
+    try {
+        jobs = await jobsResponse.json();
+    } catch {
+        target.innerHTML = '<div class="empty" role="alert">The jobs response could not be read. Refresh the page and try again.</div>';
+        return;
+    }
     const select = document.getElementById('jobFilter');
     select.innerHTML = jobs.map(job => `<option value="${Number(job.id)}">${escapeHtml(job.title)} · ${escapeHtml(job.status || '')}</option>`).join('');
     const requested = new URLSearchParams(location.search).get('jobId');
@@ -91,27 +119,38 @@ async function init() {
 }
 
 async function loadApplications() {
+    const requestId = ++applicationLoadRequest;
     const jobId = Number(document.getElementById('jobFilter').value);
     const job = jobs.find(item => Number(item.id) === jobId);
     const target = document.getElementById('applications');
     if (!jobId || !job) return;
     target.innerHTML = '<div class="empty">Loading applications…</div>';
-    const response = await api('/api/applications/job/' + jobId);
-    if (!response.ok) {
-        target.innerHTML = '<div class="empty">Unable to load applications.</div>';
-        return;
+    target.setAttribute('aria-busy', 'true');
+    try {
+        const response = await api('/api/applications/job/' + jobId);
+        if (requestId !== applicationLoadRequest) return;
+        if (!response.ok) {
+            target.innerHTML = `<div class="empty" role="alert">Unable to load applications (HTTP ${response.status}).</div>`;
+            return;
+        }
+        const applications = await response.json();
+        if (requestId !== applicationLoadRequest) return;
+        target.innerHTML = `<section class="panel recruiter-applications-panel"><div class="panel-header"><div><h2>${escapeHtml(job.title)}</h2><p>${applications.length} application${applications.length === 1 ? '' : 's'}</p></div></div>${applications.length ? `<div class="recruiter-applications-list">${applications.map(renderApplication).join('')}</div>` : '<div class="empty">No applications for this job yet.</div>'}</section>`;
+    } catch {
+        if (requestId === applicationLoadRequest) target.innerHTML = '<div class="empty" role="alert">Could not load applications. Check your connection and try again.</div>';
+    } finally {
+        if (requestId === applicationLoadRequest) target.removeAttribute('aria-busy');
     }
-    const applications = await response.json();
-    target.innerHTML = `<div class="panel"><div class="panel-header"><div><h2>${escapeHtml(job.title)}</h2><p>${applications.length} application${applications.length === 1 ? '' : 's'}</p></div></div>${applications.length ? applications.map(renderApplication).join('') : '<div class="empty">No applications for this job yet.</div>'}</div>`;
 }
 
 function renderApplication(application) {
     const matched = parseArray(application.atsMatchedSkills);
     const missing = parseArray(application.atsMissingSkills);
-    return `<article class="app-card mb-3">
+    return `<article class="app-card recruiter-application-card mb-3">
       <div class="app-card-header"><div><h3>${escapeHtml(application.employeeName || 'Candidate')}</h3><p class="mb-1">${escapeHtml(application.employeeEmail || '')} · ${escapeHtml(application.employeePhone || '')}</p><p class="mb-0">Applied ${application.appliedAt ? escapeHtml(new Date(application.appliedAt).toLocaleString()) : ''} · CV ${escapeHtml(application.cvFilename || 'Unavailable')}</p></div><div class="text-end"><div class="ats-score">${application.atsScore != null ? `${escapeHtml(application.atsScore)}%` : '—'}</div><span class="badge-status ${statusClass(application.status)}">${escapeHtml(application.status)}</span></div></div>
-      ${matched.length || missing.length ? `<div class="ats-reasons">${matched.map(skill => `<span><i class="bi bi-check2"></i> ${escapeHtml(skill)}</span>`).join('')}${missing.map(skill => `<span><i class="bi bi-dash"></i> ${escapeHtml(skill)}</span>`).join('')}</div>` : ''}
+      ${matched.length || missing.length ? `<div class="ats-reasons recruiter-ats-reasons" aria-label="ATS skill signals">${matched.map(skill => `<span class="recruiter-skill-match"><i class="bi bi-check2"></i> ${escapeHtml(skill)}</span>`).join('')}${missing.map(skill => `<span class="recruiter-skill-missing"><i class="bi bi-dash"></i> ${escapeHtml(skill)}</span>`).join('')}</div>` : ''}
       <div class="action-row mt-3">
+        ${application.employeeId != null ? `<button type="button" class="btn btn-sm btn-outline-primary" onclick="openCandidateProfile(${Number(application.employeeId)})"><i class="bi bi-person-vcard" aria-hidden="true"></i> View profile</button>` : ''}
         ${application.cvId != null ? `<a class="btn btn-sm btn-outline-primary" target="_blank" rel="noopener noreferrer" href="/api/applications/${Number(application.id)}/cv"><i class="bi bi-file-earmark-pdf"></i> View CV</a>` : '<span class="small-muted">CV removed by candidate</span>'}
         <select id="status-${Number(application.id)}" class="form-select form-select-sm" style="max-width:190px">${['UNDER_REVIEW','SHORTLISTED','INTERVIEW','SELECTED','REJECTED'].map(status => `<option value="${status}" ${status === application.status ? 'selected' : ''}>${status}</option>`).join('')}</select>
         <button class="btn btn-sm btn-primary" onclick="updateStatus(${Number(application.id)}, this)">Update status</button>
@@ -120,6 +159,27 @@ function renderApplication(application) {
     </article>`;
 }
 
+async function openCandidateProfile(userId) {
+    if (!Number(userId)) {
+        showToast('Candidate profile is unavailable for this application.', 'error');
+        return;
+    }
+    const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('candidateProfileModal'));
+    const body = document.getElementById('candidateProfileBody');
+    document.getElementById('candidateProfileTitle').textContent = 'Candidate profile';
+    document.getElementById('candidateProfileSubtitle').textContent = '';
+    body.innerHTML = '<div class="candidate-profile-loading"><span class="hs-analysis-dots" aria-hidden="true"><i></i><i></i><i></i></span><span>Loading candidate profile...</span></div>';
+    modal.show();
+    try {
+        const response = await api('/api/profile/candidates/' + Number(userId));
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        const profile = await response.json();
+        document.getElementById('candidateProfileSubtitle').textContent = profile.headline || 'Candidate details';
+        body.innerHTML = HireStackProfileCard.render(profile);
+    } catch (error) {
+        body.innerHTML = `<div class="candidate-profile-error" role="alert">Unable to load this candidate profile. ${escapeHtml(error.message || 'Please try again.')}</div>`;
+    }
+}
 function parseArray(value) {
     if (Array.isArray(value)) return value;
     try { const result = JSON.parse(value || '[]'); return Array.isArray(result) ? result : []; }

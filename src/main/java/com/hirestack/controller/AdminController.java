@@ -22,12 +22,16 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
+import org.springframework.data.domain.Slice;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.web.bind.annotation.*;
 
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.List;
+import java.util.*;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/admin")
@@ -135,20 +139,67 @@ public class AdminController {
     }
 
     @GetMapping("/audit")
-    public List<AuditLog> logs(
+    public Object logs(
             @RequestParam(required = false) String action,
             @RequestParam(required = false) String entityType,
-            @RequestParam(required = false) Long accountId,
+            @RequestParam(required = false) String accountEmail,
+            @RequestParam(defaultValue = "CONTAINS") String accountMatch,
             @RequestParam(required = false) String from,
-            @RequestParam(required = false) String to) {
+            @RequestParam(required = false) String to,
+            @RequestParam(required = false) Integer page) {
 
         LocalDateTime fromDate = parseFrom(from);
         LocalDateTime toDate = parseTo(to);
+        String emailSearch = blankToNull(accountEmail);
+        String emailMatch = normalizeAccountMatch(accountMatch);
+        if (useDefaultAuditWindow(from, to, action, entityType, emailSearch)) {
+            fromDate = LocalDateTime.now().minusHours(24);
+        }
+
+        String normalizedAction = blankToNull(action);
+        String normalizedEntityType = blankToNull(entityType);
+        if (emailSearch != null && "EQUALS".equals(emailMatch)) {
+            User affectedAccount = users.findByEmail(emailSearch.toLowerCase(Locale.ROOT)).orElse(null);
+            if (affectedAccount == null) {
+                return page == null ? List.of() : new AuditLogBatch(List.of(), false);
+            }
+            if (page != null) {
+                Slice<AuditLog> results = audit.findFilteredForAccountPage(
+                        affectedAccount.getId(),
+                        normalizedAction,
+                        normalizedEntityType,
+                        fromDate,
+                        toDate,
+                        PageRequest.of(Math.max(0, page), 12)
+                );
+                enrichAuditLogs(results.getContent());
+                return new AuditLogBatch(results.getContent(), results.hasNext());
+            }
+            List<AuditLog> accountLogs = audit.findFilteredForAccount(
+                    affectedAccount.getId(), normalizedAction, normalizedEntityType, fromDate, toDate);
+            enrichAuditLogs(accountLogs);
+            return accountLogs;
+        }
+
+        if (page != null) {
+            Slice<AuditLog> results = audit.findFilteredPage(
+                    normalizedAction,
+                    normalizedEntityType,
+                    emailSearch,
+                    emailMatch,
+                    fromDate,
+                    toDate,
+                    PageRequest.of(Math.max(0, page), 12)
+            );
+            enrichAuditLogs(results.getContent());
+            return new AuditLogBatch(results.getContent(), results.hasNext());
+        }
 
         List<AuditLog> logs = audit.findFiltered(
-                blankToNull(action),
-                blankToNull(entityType),
-                accountId,
+                normalizedAction,
+                normalizedEntityType,
+                emailSearch,
+                emailMatch,
                 fromDate,
                 toDate
         );
@@ -157,24 +208,44 @@ public class AdminController {
         return logs;
     }
 
+    public record AuditLogBatch(List<AuditLog> items, boolean hasMore) {}
+
     @GetMapping("/audit/export")
     public ResponseEntity<byte[]> exportAudit(
             @RequestParam(required = false) String action,
             @RequestParam(required = false) String entityType,
-            @RequestParam(required = false) Long accountId,
+            @RequestParam(required = false) String accountEmail,
+            @RequestParam(defaultValue = "CONTAINS") String accountMatch,
             @RequestParam(required = false) String from,
             @RequestParam(required = false) String to) {
 
         LocalDateTime fromDate = parseFrom(from);
         LocalDateTime toDate = parseTo(to);
+        String emailSearch = blankToNull(accountEmail);
+        String emailMatch = normalizeAccountMatch(accountMatch);
+        if (useDefaultAuditWindow(from, to, action, entityType, emailSearch)) {
+            fromDate = LocalDateTime.now().minusHours(24);
+        }
 
-        List<AuditLog> logs = audit.findFiltered(
-                blankToNull(action),
-                blankToNull(entityType),
-                accountId,
-                fromDate,
-                toDate
-        );
+        String normalizedAction = blankToNull(action);
+        String normalizedEntityType = blankToNull(entityType);
+        List<AuditLog> logs;
+        if (emailSearch != null && "EQUALS".equals(emailMatch)) {
+            User affectedAccount = users.findByEmail(emailSearch.toLowerCase(Locale.ROOT)).orElse(null);
+            logs = affectedAccount == null
+                    ? List.of()
+                    : audit.findFilteredForAccount(
+                            affectedAccount.getId(), normalizedAction, normalizedEntityType, fromDate, toDate);
+        } else {
+            logs = audit.findFiltered(
+                    normalizedAction,
+                    normalizedEntityType,
+                    emailSearch,
+                    emailMatch,
+                    fromDate,
+                    toDate
+            );
+        }
 
         enrichAuditLogs(logs);
 
@@ -286,21 +357,33 @@ public class AdminController {
     }
 
     private void enrichAuditLogs(List<AuditLog> logs) {
+        Set<Long> userIds = new HashSet<>();
         for (AuditLog log : logs) {
             if (log.getActorId() != null) {
-                users.findById(log.getActorId()).ifPresent(u -> {
-                    log.setActorName(u.getName());
-                    log.setActorEmail(u.getEmail());
-                });
+                userIds.add(log.getActorId());
             }
-            if (log.getEntityId() == null) {
-                continue;
+            if (log.getEntityId() != null && "USER".equalsIgnoreCase(log.getEntityType())) {
+                userIds.add(log.getEntityId());
             }
-            if ("USER".equalsIgnoreCase(log.getEntityType())) {
-                users.findById(log.getEntityId()).ifPresent(u -> {
-                    log.setAffectedAccountName(u.getName());
-                    log.setAffectedAccountEmail(u.getEmail());
-                });
+        }
+
+        if (userIds.isEmpty()) return;
+
+        Map<Long, User> userById = users.findAllById(userIds).stream()
+                .collect(Collectors.toMap(User::getId, Function.identity()));
+        for (AuditLog log : logs) {
+            User actor = userById.get(log.getActorId());
+            if (actor != null) {
+                log.setActorName(actor.getName());
+                log.setActorEmail(actor.getEmail());
+            }
+
+            if (log.getEntityId() != null && "USER".equalsIgnoreCase(log.getEntityType())) {
+                User affectedAccount = userById.get(log.getEntityId());
+                if (affectedAccount != null) {
+                    log.setAffectedAccountName(affectedAccount.getName());
+                    log.setAffectedAccountEmail(affectedAccount.getEmail());
+                }
             }
         }
     }
@@ -317,6 +400,27 @@ public class AdminController {
 
     private String blankToNull(String value) {
         return value == null || value.isBlank() ? null : value.trim();
+    }
+
+    private boolean useDefaultAuditWindow(
+            String from,
+            String to,
+            String action,
+            String entityType,
+            String accountEmail) {
+        return (from == null || from.isBlank())
+                && (to == null || to.isBlank())
+                && blankToNull(action) == null
+                && blankToNull(entityType) == null
+                && accountEmail == null;
+    }
+
+    private String normalizeAccountMatch(String value) {
+        if (value == null) return "EQUALS";
+        return switch (value.trim().toUpperCase(Locale.ROOT)) {
+            case "STARTS_WITH", "CONTAINS" -> value.trim().toUpperCase(Locale.ROOT);
+            default -> "EQUALS";
+        };
     }
 
     private String csv(Object value) {

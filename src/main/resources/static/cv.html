@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>CV · HireStack</title>
-<link rel="stylesheet" href="/webjars/bootstrap/5.3.3/css/bootstrap.min.css">
-<link rel="stylesheet" href="/webjars/bootstrap-icons/1.11.3/font/bootstrap-icons.css">
-<link rel="stylesheet" href="/css/theme.css">
+<link rel="stylesheet" href="/webjars/bootstrap/5.3.3/css/bootstrap.min.css?v=2">
+<link rel="stylesheet" href="/webjars/bootstrap-icons/1.11.3/font/bootstrap-icons.css?v=2">
+<link rel="stylesheet" href="/css/theme.css?v=33">
 </head>
-<body>
+<body class="workspace-page">
 <div class="app-shell">
 <aside class="sidebar">
   <a class="brand" href="/">
@@ -55,7 +55,8 @@
 </div>
 </main>
 </div>
-<script src="/js/api.js?v=role-nav-2"></script>
+<script src="/js/api.js?v=2"></script>
+<script src="/js/loaders.js?v=4"></script>
 
 <script>
 async function loadCvs() {
@@ -146,11 +147,34 @@ document.getElementById('cvForm').onsubmit = async e => {
 
     const fd = new FormData();
     fd.append('file', file);
-    submitButton.disabled = true;
-    submitButton.dataset.originalHtml = submitButton.innerHTML;
-    submitButton.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span> Uploading…';
+    let uploadLoader = null;
     try {
-        const r = await api('/api/cvs', {method:'POST', body:fd});
+        await ensureCsrf();
+        uploadLoader = HireStackLoaders.uploadProgress(msg, submitButton);
+        const r = await new Promise((resolve, reject) => {
+            const xhr = new XMLHttpRequest();
+            xhr.open('POST', '/api/cvs');
+            xhr.withCredentials = true;
+            xhr.timeout = 120000;
+            xhr.setRequestHeader('Accept', 'application/json');
+            const token = csrfToken();
+            if (token) xhr.setRequestHeader('X-XSRF-TOKEN', token);
+            xhr.upload.addEventListener('progress', event => {
+                if (!event.lengthComputable || event.total <= 0) return;
+                uploadLoader.set(event.loaded / event.total * 100);
+                if (event.loaded >= event.total) uploadLoader.processing();
+            });
+            xhr.upload.addEventListener('load', () => {
+                uploadLoader.set(100);
+                uploadLoader.processing();
+            });
+            xhr.onload = () => resolve({ok: xhr.status >= 200 && xhr.status < 300, status: xhr.status, responseText: xhr.responseText});
+            xhr.onerror = () => reject(new Error('network'));
+            xhr.ontimeout = () => reject(new Error('timeout'));
+            xhr.onabort = () => reject(new Error('abort'));
+            xhr.send(fd);
+        });
+        uploadLoader.finish();
 
         if (r.ok) {
             msg.textContent = 'CV uploaded successfully.';
@@ -158,19 +182,21 @@ document.getElementById('cvForm').onsubmit = async e => {
             document.getElementById('file').value = '';
             await loadCvs();
         } else {
-            const j = await r.json().catch(() => ({}));
+            let j = {};
+            try { j = JSON.parse(r.responseText || '{}'); } catch {}
             msg.textContent = r.status >= 500
                 ? 'HireStack is temporarily unavailable. Please try uploading again shortly.'
                 : j.message || 'Upload failed.';
             msg.style.color = 'var(--danger)';
         }
-    } catch {
-        msg.textContent = 'Network error while uploading the CV. Check your connection and try again.';
+    } catch (error) {
+        uploadLoader?.finish();
+        msg.textContent = error.message === 'timeout'
+            ? 'CV upload timed out. Check your connection and try again.'
+            : 'Network error while uploading the CV. Check your connection and try again.';
         msg.style.color = 'var(--danger)';
     } finally {
-        submitButton.disabled = false;
-        submitButton.innerHTML = submitButton.dataset.originalHtml || '<i class="bi bi-upload"></i> Upload new version';
-        delete submitButton.dataset.originalHtml;
+        uploadLoader?.finish();
     }
 };
 
