@@ -122,100 +122,16 @@ function ensureProfileModalStyles() {
 }
 
 
-function renderModernProfileHtml(p) {
-    const name = p.name || 'Candidate';
-    const initials = name.split(/\s+/).slice(0, 2).map(s => s[0]?.toUpperCase() || '').join('') || 'HS';
-    const skills = parseJsonArray(p.skillsJson);
-    const prevOrgs = parseJsonArray(p.previousOrganisations);
-    const edu = parseJsonArray(p.educationJson);
-    const certs = parseJsonArray(p.certificationsJson);
-    const fmtMoney = v => (v == null ? 'Not specified' : '₹' + Number(v).toLocaleString('en-IN'));
-
-    return `
-        <div class="hs-pm-header">
-            <div class="hs-pm-avatar">${escapeHtml(initials)}</div>
-            <div class="flex-grow-1 min-w-0">
-                <div class="d-flex flex-wrap align-items-center gap-2">
-                    <h4 class="mb-0 text-white fw-bold">${escapeHtml(name)}</h4>
-                    ${p.status ? `<span class="badge bg-light text-dark">${escapeHtml(p.status)}</span>` : ''}
-                </div>
-                <div class="small text-white-50 mt-1">${escapeHtml(p.headline || 'No headline set')}</div>
-                <div class="small text-white-50">${escapeHtml(p.email || '')} · ${escapeHtml((p.countryCode || '') + ' ' + (p.phoneNumber || '—'))}</div>
-            </div>
-        </div>
-
-        <div class="hs-pm-kpis">
-            <div class="hs-pm-kpi">
-                <div class="hs-pm-kpi-label">Experience</div>
-                <div class="hs-pm-kpi-val">${p.totalExperienceYears != null ? escapeHtml(p.totalExperienceYears) + ' yrs' : '—'}</div>
-            </div>
-            <div class="hs-pm-kpi">
-                <div class="hs-pm-kpi-label">Current CTC</div>
-                <div class="hs-pm-kpi-val">${fmtMoney(p.currentCtc)}</div>
-            </div>
-            <div class="hs-pm-kpi">
-                <div class="hs-pm-kpi-label">Expected CTC</div>
-                <div class="hs-pm-kpi-val">${fmtMoney(p.expectedSalary)}</div>
-            </div>
-        </div>
-
-        <div class="hs-pm-grid">
-            <div>
-                <div class="hs-pm-item-label">Current Organisation</div>
-                <div class="hs-pm-item-val">${escapeHtml(p.currentOrganisation || '—')}</div>
-            </div>
-            <div>
-                <div class="hs-pm-item-label">Current Designation</div>
-                <div class="hs-pm-item-val">${escapeHtml(p.currentDesignation || '—')}</div>
-            </div>
-            <div>
-                <div class="hs-pm-item-label">Preferred Location</div>
-                <div class="hs-pm-item-val">${escapeHtml(p.preferredLocation || '—')}</div>
-            </div>
-            <div>
-                <div class="hs-pm-item-label">Notice Period</div>
-                <div class="hs-pm-item-val">${p.noticePeriodDays != null ? escapeHtml(p.noticePeriodDays) + ' days' : '—'}</div>
-            </div>
-        </div>
-
-        <div class="hs-pm-section">
-            <div class="hs-pm-section-title">Skills</div>
-            ${skills.length
-                ? skills.map(s => `<span class="hs-pm-chip">${escapeHtml(s)}</span>`).join('')
-                : '<span class="small text-muted">No skills added.</span>'}
-        </div>
-
-        <div class="hs-pm-section">
-            <div class="hs-pm-section-title">Education</div>
-            ${edu.length
-                ? `<ul class="mb-0 ps-3 small">${edu.map(x => `<li class="mb-1">${escapeHtml(x)}</li>`).join('')}</ul>`
-                : '<span class="small text-muted">No education records added.</span>'}
-        </div>
-
-        <div class="hs-pm-section">
-            <div class="hs-pm-section-title">Previous Organisations</div>
-            ${prevOrgs.length
-                ? `<ul class="mb-0 ps-3 small">${prevOrgs.map(x => `<li class="mb-1">${escapeHtml(x)}</li>`).join('')}</ul>`
-                : '<span class="small text-muted">No previous organisations listed.</span>'}
-        </div>
-
-        <div class="hs-pm-section">
-            <div class="hs-pm-section-title">Certifications</div>
-            ${certs.length
-                ? `<ul class="mb-0 ps-3 small">${certs.map(x => `<li class="mb-1">${escapeHtml(x)}</li>`).join('')}</ul>`
-                : '<span class="small text-muted">No certifications added.</span>'}
-        </div>
-    `;
+function renderModernProfileHtml(profile) {
+    return HireStackProfileCard.render(profile);
 }
-
-
 function ensureAdminProfileModal() {
     ensureProfileModalStyles();
     let el = document.getElementById('candidateProfileModal');
     if (el) return el;
 
     el = document.createElement('div');
-    el.className = 'modal fade';
+    el.className = 'modal fade candidate-profile-modal';
     el.id = 'candidateProfileModal';
     el.tabIndex = -1;
     el.setAttribute('aria-hidden', 'true');
@@ -599,7 +515,7 @@ async function loadAdminJobs() {
             'adminJobs'
         );
 
-    if (!el) return;
+    if (!el) return [];
 
     const r =
         await api('/api/admin/jobs');
@@ -609,7 +525,7 @@ async function loadAdminJobs() {
         el.innerHTML =
             '<div class="empty">Unable to load jobs.</div>';
 
-        return;
+        return [];
     }
 
     const items =
@@ -658,12 +574,19 @@ async function loadAdminJobs() {
                         : ''
                     }
 
+                    ${typeof openEditAdminJob === 'function' ? `
+                        <button type="button" class="btn btn-sm btn-outline-primary" data-edit-job="${Number(j.id)}" onclick="openEditAdminJob(${Number(j.id)})">
+                            <i class="bi bi-pencil"></i> Edit
+                        </button>
+                    ` : ''}
+
                 </div>
 
             </div>
         `).join('')
         ||
         '<div class="empty">No jobs found.</div>';
+    return items;
 }
 
 
@@ -692,7 +615,8 @@ async function adminCloseJob(id) {
             'success'
         );
 
-        await loadAdminJobs();
+        const refreshedJobs = await loadAdminJobs();
+        if (typeof adminJobsCache !== 'undefined') adminJobsCache = refreshedJobs;
 
         if (typeof loadAdminAudit === 'function') {
             await loadAdminAudit();
@@ -753,7 +677,7 @@ async function loadAdminApplications() {
         }
 
         return `
-        <div class="app-card">
+        <div class="app-card admin-application-card">
             <div class="app-card-header">
                 <div>
                     <h3>${escapeHtml(a.employeeName || 'Candidate')}</h3>
@@ -778,8 +702,8 @@ async function loadAdminApplications() {
 
             ${matched.length || missing.length ? `
             <div class="ats-reasons mt-2">
-                ${matched.map(x => `<span><i class="bi bi-check2"></i> ${escapeHtml(x)}</span>`).join('')}
-                ${missing.map(x => `<span><i class="bi bi-dash"></i> ${escapeHtml(x)}</span>`).join('')}
+                ${matched.map(x => `<span class="admin-skill-match"><i class="bi bi-check2"></i> ${escapeHtml(x)}</span>`).join('')}
+                ${missing.map(x => `<span class="admin-skill-missing"><i class="bi bi-dash"></i> ${escapeHtml(x)}</span>`).join('')}
             </div>` : ''}
 
             <div class="action-row mt-3">

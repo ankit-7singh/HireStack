@@ -8,7 +8,7 @@
 <title>HireStack | Recruitment with a clearer signal</title>
 <link rel="stylesheet" href="/webjars/bootstrap/5.3.3/css/bootstrap.min.css?v=2">
 <link rel="stylesheet" href="/webjars/bootstrap-icons/1.11.3/font/bootstrap-icons.css?v=2">
-<link rel="stylesheet" href="/css/theme.css?v=17">
+<link rel="stylesheet" href="/css/theme.css?v=33">
 </head>
 <body>
 <div class="landing">
@@ -165,9 +165,10 @@
 <aside class="floating-ai-card tilt-card" data-tilt-card id="floatingAiCard" aria-label="HireStack AI career guidance">
   <button class="floating-card-dismiss" type="button" aria-label="Dismiss career guidance card"><i class="bi bi-x-lg"></i></button>
   <span class="floating-card-icon"><i class="bi bi-stars"></i></span>
-  <div class="floating-card-copy"><span>AI CAREER GUIDANCE</span><strong>Turn skill gaps into next steps.</strong><a href="#how-it-helps">Explore how it works <i class="bi bi-arrow-up-right"></i></a></div>
+  <div class="floating-card-copy"><span>AI CAREER GUIDANCE</span><strong>Turn skill gaps into next steps.</strong><a href="#how-hirestack-works">Explore how it works <i class="bi bi-arrow-up-right"></i></a></div>
 </aside>
 <script src="/js/api.js?v=2"></script>
+<script src="/js/loaders.js?v=4"></script>
 <script>
 let homeSessionUser = null;
 
@@ -291,8 +292,8 @@ function setupWorkflowSection() {
       description: 'Candidates create a profile, upload a PDF CV, and submit an application to an open role.',
       points: ['Create a candidate profile', 'Upload a PDF CV', 'Apply to an open role'],
       mock: `<div class="workflow-preview-top"><div><span class="workflow-preview-kicker">CANDIDATE WORKSPACE</span><h4 class="workflow-preview-title">Application details</h4></div><span class="workflow-example-badge"><i class="bi bi-stars" aria-hidden="true"></i> Example</span></div>
-        <div class="workflow-mock-row"><span class="workflow-mock-icon"><i class="bi bi-person-vcard" aria-hidden="true"></i></span><span class="workflow-mock-copy"><strong>Jordan Lee</strong><small>Example profile · Backend Engineer</small></span><span class="workflow-mock-trailing"><i class="bi bi-check-circle" aria-hidden="true"></i></span></div>
-        <div class="workflow-mock-section"><span class="workflow-mock-label">Attached CV</span><div class="workflow-mock-row"><span class="workflow-mock-icon"><i class="bi bi-file-earmark-pdf" aria-hidden="true"></i></span><span class="workflow-mock-copy"><strong>jordan-lee-cv.pdf</strong><small>PDF document · Example file</small></span><span class="workflow-mock-trailing">Ready</span></div></div>`
+        <div class="workflow-mock-row"><span class="workflow-mock-icon"><i class="bi bi-person-vcard" aria-hidden="true"></i></span><span class="workflow-mock-copy"><strong>Ankit Singh</strong><small>Example profile · Backend Engineer</small></span><span class="workflow-mock-trailing"><i class="bi bi-check-circle" aria-hidden="true"></i></span></div>
+        <div class="workflow-mock-section"><span class="workflow-mock-label">Attached CV</span><div class="workflow-mock-row"><span class="workflow-mock-icon"><i class="bi bi-file-earmark-pdf" aria-hidden="true"></i></span><span class="workflow-mock-copy"><strong>ankit-singh-cv.pdf</strong><small>PDF document · Example file</small></span><span class="workflow-mock-trailing">Ready</span></div></div>`
     },
     {
       name: 'ATS Screening',
@@ -309,7 +310,7 @@ function setupWorkflowSection() {
       description: 'Recruiters can review the candidate profile, CV, role match details, and their remarks together.',
       points: ['Open profile and CV context', 'Compare experience with the role', 'Add recruiter remarks'],
       mock: `<div class="workflow-preview-top"><div><span class="workflow-preview-kicker">RECRUITER WORKSPACE</span><h4 class="workflow-preview-title">Candidate review</h4></div><span class="workflow-example-badge"><i class="bi bi-stars" aria-hidden="true"></i> Example</span></div>
-        <div class="workflow-mock-row"><span class="workflow-mock-icon"><i class="bi bi-person-lines-fill" aria-hidden="true"></i></span><span class="workflow-mock-copy"><strong>Jordan Lee · Example candidate</strong><small>Backend Engineer · Profile and CV available</small></span></div>
+        <div class="workflow-mock-row"><span class="workflow-mock-icon"><i class="bi bi-person-lines-fill" aria-hidden="true"></i></span><span class="workflow-mock-copy"><strong>Ankit Singh · Example candidate</strong><small>Backend Engineer · Profile and CV available</small></span></div>
         <div class="workflow-note"><strong><i class="bi bi-chat-left-text" aria-hidden="true"></i> Example recruiter remark</strong>Strong API experience; explore cloud experience in the next conversation.</div>`
     },
     {
@@ -318,7 +319,7 @@ function setupWorkflowSection() {
       description: 'A recruiter can move an application to Shortlisted. HireStack sends a status email when the status is updated.',
       points: ['Set the application to Shortlisted', 'Keep the status visible to the team', 'Send a status update by email'],
       mock: `<div class="workflow-preview-top"><div><span class="workflow-preview-kicker">APPLICATION STATUS</span><h4 class="workflow-preview-title">Shortlist update</h4></div><span class="workflow-example-badge"><i class="bi bi-stars" aria-hidden="true"></i> Example</span></div>
-        <div class="workflow-mock-row"><span class="workflow-mock-icon"><i class="bi bi-bookmark-check" aria-hidden="true"></i></span><span class="workflow-mock-copy"><strong>Example application</strong><small>Backend Engineer · Jordan Lee</small></span><span class="workflow-status">SHORTLISTED</span></div>
+        <div class="workflow-mock-row"><span class="workflow-mock-icon"><i class="bi bi-bookmark-check" aria-hidden="true"></i></span><span class="workflow-mock-copy"><strong>Example application</strong><small>Backend Engineer · Ankit Singh</small></span><span class="workflow-status">SHORTLISTED</span></div>
         <div class="workflow-note"><strong><i class="bi bi-envelope-check" aria-hidden="true"></i> Example notification</strong>A status update email is sent when the recruiter changes the application status.</div>`
     },
     {
